@@ -77,6 +77,16 @@ async function loadTasks() {
   }
 }
 
+// The UI uses 'pending' for the "To do" column/dropdown, but the API/database
+// store it as 'todo'. These helpers translate between the two representations.
+function toApiStatus(status) {
+  return status === 'pending' ? 'todo' : status;
+}
+
+function toUiStatus(status) {
+  return (status || 'pending').toLowerCase() === 'todo' ? 'pending' : (status || 'pending');
+}
+
 // Render tasks grouped by status in their columns
 function renderKanbanBoard(tasks) {
   console.log("Rendering Kanban board with", tasks.length, "tasks");
@@ -96,10 +106,8 @@ function renderKanbanBoard(tasks) {
   };
 
   tasks.forEach(task => {
-    // Normalize status: map 'todo' → 'pending' for backward compatibility
-    let status = (task.status || 'pending').toLowerCase();
-    if (status === 'todo') status = 'pending';
-    
+    const status = toUiStatus(task.status);
+
     if (grouped[status]) {
       grouped[status].push(task);
     } else {
@@ -224,7 +232,7 @@ async function updateTaskStatus(taskId, newStatus) {
     const response = await apiFetch(`/api/tasks/${taskId}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ status: newStatus })
+      body: JSON.stringify({ status: toApiStatus(newStatus) })
     });
 
     if (!response.ok) {
@@ -259,7 +267,7 @@ async function editTask(taskId) {
     document.getElementById('taskId').value = task.id;
     document.getElementById('taskTitle').value = task.title;
     document.getElementById('taskDesc').value = task.description || '';
-    document.getElementById('taskStatus').value = task.status || 'todo';
+    document.getElementById('taskStatus').value = toUiStatus(task.status);
     document.getElementById('taskModal').showModal();
   } catch (error) {
     console.error('Error loading task:', error);
@@ -273,7 +281,7 @@ async function saveTask(event) {
   const taskId = document.getElementById('taskId').value;
   const title = document.getElementById('taskTitle').value.trim();
   const description = document.getElementById('taskDesc').value.trim();
-  const status = document.getElementById('taskStatus').value;
+  const status = toApiStatus(document.getElementById('taskStatus').value);
 
   if (!title) {
     showError('Task title is required');
