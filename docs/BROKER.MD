@@ -185,13 +185,13 @@ Each report produces a score from `0.00` to `100.00`:
 
 | Domain | Required evidence | Report score |
 |--------|-------------------|--------------|
-| Tests | Total, passed, failed, errors, skipped | `(Passed / Total) x 100`, excluding skipped tests |
+| Tests | Total, passed, failed, errors, skipped | `(Passed / Total) x 100`, excluding skipped tests; missing or invalid totals produce ERROR and `0.00` |
 | Build | Required image digests and build failures | `100.00` when every required image builds; `0.00` on any build failure or missing digest |
 | Deployment | Stage, revision, provisioning status, digests | `100.00` when deployment succeeds and every digest matches; `0.00` otherwise |
 | Security | CRITICAL, HIGH, MEDIUM, WARNING, INFO findings | `100.00 - (2.00 x WARNING count) - (1.00 x INFO count)`; CRITICAL, HIGH, or MEDIUM sets score to `0.00` |
-| Environment | Runtime, platform, OS, containers, infrastructure checks | `(Passed required checks / Total required checks) x 100` |
-| Availability | Endpoint reachability, latency, error rate, resilience checks | `(Successful required probes / Total required probes) x 100` |
-| Health | Frontend, backend, database, dependencies, log checks | `(Healthy required components / Total required components) x 100` |
+| Environment | Runtime, platform, OS, containers, infrastructure checks | `(Passed required checks / Total required checks) x 100`; missing or invalid evidence produces ERROR and `0.00` |
+| Availability | Endpoint reachability, latency, error rate, resilience checks | `(Successful required probes / Total required probes) x 100`; missing or invalid evidence produces ERROR and `0.00` |
+| Health | Frontend, backend, database, dependencies, log checks | `(Healthy required components / Total required components) x 100`; missing or invalid evidence produces ERROR and `0.00` |
 
 ## Broker Confidence Formula
 
@@ -242,7 +242,7 @@ Broker returns JSON with complete analysis:
 
 ## Sensitive Data Handling
 
-API keys, passwords, database credentials, private keys, personal data, proprietary algorithms, and customer data must be removed before Broker invocation. Automatic masking, including secret and API-key patterns, is only a secondary safeguard.
+Evidence must exclude credentials, tokens, private keys, PII, customer data, and proprietary information. Pre-filter reports before Broker invocation; detect-secrets checks and automatic masking are secondary controls.
 
 ## Error Handling
 
