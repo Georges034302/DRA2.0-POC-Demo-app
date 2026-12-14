@@ -24,10 +24,10 @@ This POC demonstrates an evidence-driven release governance engine. The AI-Broke
 
 | Phase | Focus | Deliverable |
 |-------|-------|-------------|
-| 1 | Minimal working app | `docker-compose up` works, CRUD operations functional |
-| 2 | Azure infra + test/build/deploy (dev) | `env-setup.sh` (resource group, ACR, Container Apps env, Log Analytics), `auth-setup.sh` (OIDC + GitHub vars), `post-test.sh`/`build.sh`/`deploy.sh STAGE=dev` — each produces a report |
-| 3 | AI-Broker review & promotion | `review.sh` sends all 4 reports to the Broker; only a `PASS` promotes the same digest to prod via `deploy.sh STAGE=prod`; `FAIL`/`ERROR`/`APPROVAL_REQUIRED` all block promotion, prod untouched |
-| 4 | Live Azure rollout | Exercise the full pipeline end-to-end against live Azure infra provisioned in Phase 2, tests/lint/security green, docs finalized, demo rehearsed |
+| 1 | Minimal working app | <ul><li>`docker-compose up` works</li><li>CRUD operations functional</li></ul> |
+| 2 | Azure infra + test/build/deploy (dev) | <ul><li>`env-setup.sh` — resource group, ACR, Container Apps env, Log Analytics</li><li>`auth-setup.sh` — OIDC + GitHub vars</li><li>`post-test.sh` / `build.sh` / `deploy.sh STAGE=dev` — each produces a report</li></ul> |
+| 3 | AI-Broker review & promotion | <ul><li>`review.sh` sends all 4 reports to the Broker</li><li>Broker alone decides promotion</li><li>Only a confident `PASS` (≥99.99% confidence) promotes the same digest to prod via `deploy.sh STAGE=prod`</li><li>Any other outcome blocks promotion, prod untouched</li></ul> |
+| 4 | Live Azure rollout | <ul><li>Exercise the full pipeline end-to-end against live Azure infra from Phase 2</li><li>Promotion only occurs at the Broker's 99.99% confidence threshold</li><li>Produces at least one real promoted run and one real blocked run</li><li>Tests/lint/security green, docs finalized, demo rehearsed</li></ul> |
 
 ## Technology Stack
 
