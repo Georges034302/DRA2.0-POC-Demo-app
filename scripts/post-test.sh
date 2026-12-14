@@ -52,13 +52,9 @@ run_suite SECURITY tests/post-commit/test_security.py
 {
   echo '# Test Report'
   echo
-  if [[ "$OVERALL_EXIT" == 0 ]]; then
-    echo 'Status: Success'
-  else
-    echo 'Status: Failed'
-  fi
-  echo "Commit: $COMMIT"
-  echo "Timestamp: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  echo "- Commit: $COMMIT"
+  echo "- Stage: dev"
+  echo "- Generated at: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
   echo
   echo '## Results by Suite'
   echo
@@ -67,6 +63,18 @@ run_suite SECURITY tests/post-commit/test_security.py
   for key in DB TASKS SECURITY; do
     echo "| $key | ${SUITE_STATUS[$key]} | ${SUITE_PASSED[$key]} | ${SUITE_FAILED[$key]} | ${SUITE_ERRORS[$key]} | ${SUITE_SKIPPED[$key]} | ${SUITE_DURATION[$key]}s |"
   done
+  total=0
+  passed=0
+  for key in DB TASKS SECURITY; do
+    total=$((total + SUITE_TOTAL[$key]))
+    passed=$((passed + SUITE_PASSED[$key]))
+  done
+  if [[ "$total" -eq 0 ]]; then
+    score=0.00
+  else
+    score="$(awk "BEGIN { printf \"%.2f\", ($passed / $total) * 100 }")"
+  fi
+  echo "- Score: $score"
 } > temp/reports/test_report.md
 
 cat temp/reports/test_report.md

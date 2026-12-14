@@ -74,9 +74,9 @@ mkdir -p temp/reports
 cat > temp/reports/build_report.md <<EOF
 # Build Report
 
-Status: Success
-Commit: $GITHUB_SHA
-Timestamp: $(date -u +%Y-%m-%dT%H:%M:%SZ)
+- Commit: $GITHUB_SHA
+- Stage: dev
+- Generated at: $(date -u +%Y-%m-%dT%H:%M:%SZ)
 
 ## Images
 
@@ -85,6 +85,8 @@ Timestamp: $(date -u +%Y-%m-%dT%H:%M:%SZ)
 | frontend | ${DIGESTS[frontend]} |
 | backend | ${DIGESTS[backend]} |
 | database | ${DIGESTS[database]} |
+
+- Score: $(if [[ ${#DIGESTS[@]} -eq 3 ]]; then echo 100.00; else echo 0.00; fi)
 EOF
 
 printf 'Published application images at immutable digests to %s\n' "$BUILD_MANIFEST"

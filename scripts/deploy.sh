@@ -28,6 +28,27 @@ for image in "$DB_IMAGE" "$BACK_IMAGE" "$FRONT_IMAGE"; do
   fi
 done
 
+if [[ "$STAGE" == prod ]]; then
+  APPROVED_MANIFEST="${APPROVED_BUILD_MANIFEST:-$BUILD_MANIFEST}"
+  if [[ ! -f "$APPROVED_MANIFEST" ]]; then
+    echo "Approved build manifest not found: $APPROVED_MANIFEST" >&2
+    exit 1
+  fi
+
+  APPROVED_COMMIT="$(jq -r '.commit' "$APPROVED_MANIFEST")"
+  APPROVED_DB_IMAGE="$(jq -r '.images.database' "$APPROVED_MANIFEST")"
+  APPROVED_BACK_IMAGE="$(jq -r '.images.backend' "$APPROVED_MANIFEST")"
+  APPROVED_FRONT_IMAGE="$(jq -r '.images.frontend' "$APPROVED_MANIFEST")"
+
+  if [[ "$APPROVED_COMMIT" != "$GITHUB_SHA" ]] ||
+     [[ "$APPROVED_DB_IMAGE" != "$DB_IMAGE" ]] ||
+     [[ "$APPROVED_BACK_IMAGE" != "$BACK_IMAGE" ]] ||
+     [[ "$APPROVED_FRONT_IMAGE" != "$FRONT_IMAGE" ]]; then
+    echo 'Production manifest does not match the reviewed dev build manifest' >&2
+    exit 1
+  fi
+fi
+
 REGISTRY_NAME="$(az group show --name "$AZURE_RESOURCE_GROUP" --query 'tags.registryName' -o tsv)"
 FRONTEND_APP_BASE="$(az group show --name "$AZURE_RESOURCE_GROUP" --query 'tags.frontendAppBase' -o tsv)"
 BACKEND_APP_BASE="$(az group show --name "$AZURE_RESOURCE_GROUP" --query 'tags.backendAppBase' -o tsv)"
@@ -101,14 +122,30 @@ az containerapp update -g "$AZURE_RESOURCE_GROUP" -n "$FRONTEND_APP" --image "$F
   DEMO_USERNAME=secretref:demo-user DEMO_PASSWORD=secretref:demo-password -o none
 FQDN="$(az containerapp show -g "$AZURE_RESOURCE_GROUP" -n "$FRONTEND_APP" --query properties.configuration.ingress.fqdn -o tsv)"
 
+deployment_passed=0
+deployment_total=3
+for app in "$DATABASE_APP" "$BACKEND_APP" "$FRONTEND_APP"; do
+  provisioning="$(az containerapp show -g "$AZURE_RESOURCE_GROUP" -n "$app" --query properties.provisioningState -o tsv 2>/dev/null || true)"
+  if [[ "$provisioning" == Succeeded ]]; then
+    deployment_passed=$((deployment_passed + 1))
+  fi
+done
+
+if [[ -n "$DB_FQDN" && -n "$BACK_FQDN" && -n "$FQDN" ]]; then
+  deployment_passed=$deployment_passed
+else
+  deployment_passed=0
+fi
+
+deployment_score="$(awk "BEGIN { printf \"%.2f\", ($deployment_passed / $deployment_total) * 100 }")"
+
 mkdir -p temp/reports
 cat > temp/reports/deployment_report.md <<EOF
 # Deployment Report
 
-Status: Success
-Stage: $STAGE
-Commit: $GITHUB_SHA
-Timestamp: $(date -u +%Y-%m-%dT%H:%M:%SZ)
+- Commit: $GITHUB_SHA
+- Stage: $STAGE
+- Generated at: $(date -u +%Y-%m-%dT%H:%M:%SZ)
 
 ## Services
 
@@ -117,6 +154,8 @@ Timestamp: $(date -u +%Y-%m-%dT%H:%M:%SZ)
 | database | $DATABASE_APP | $DB_IMAGE | $DB_FQDN |
 | backend | $BACKEND_APP | $BACK_IMAGE | $BACK_FQDN |
 | frontend | $FRONTEND_APP | $FRONT_IMAGE | $FQDN |
+
+- Score: $deployment_score
 EOF
 
 cat temp/reports/deployment_report.md

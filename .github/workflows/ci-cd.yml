@@ -107,13 +107,82 @@ jobs:
         if: always()
         with:
           name: health-report
-          path: temp/reports/results.md
+          path: |
+            temp/reports/health_report.md
+            temp/reports/results.md
+          if-no-files-found: error
+  security-evidence:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install security report dependencies
+        run: python -m pip install -r backend/requirements.txt -r database/requirements.txt pytest detect-secrets pip-audit
+      - name: Generate security evidence
+        run: bash scripts/security-report.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: security-report
+          path: temp/reports/security_report.md
+          if-no-files-found: error
+  environment-evidence:
+    needs: deploy-dev
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Generate environment evidence
+        env:
+          AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+          STAGE: dev
+        run: bash scripts/environment-report.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: environment-report
+          path: temp/reports/environment_report.md
+          if-no-files-found: error
+  availability-evidence:
+    needs: deploy-dev
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Generate availability evidence
+        env:
+          AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+          STAGE: dev
+        run: bash scripts/availability-report.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: availability-report
+          path: temp/reports/availability_report.md
           if-no-files-found: error
   review:
-    needs: [test, build, deploy-dev, verify-dev]
+    needs: [test, build, deploy-dev, verify-dev, security-evidence, environment-evidence, availability-evidence]
     runs-on: ubuntu-latest
     outputs:
       decision: ${{ steps.broker.outputs.decision }}
+      confidence: ${{ steps.broker.outputs.confidence }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -145,11 +214,11 @@ jobs:
           path: ${{ runner.temp }}/broker-results/
           if-no-files-found: warn
       - name: Block all non-PASS outcomes
-        if: steps.broker.outputs.decision != 'PASS'
+        if: ${{ steps.broker.outputs.decision != 'PASS' || fromJSON(steps.broker.outputs.confidence) < 99.99 }}
         run: exit 1
   promote:
     needs: [build, review]
-    if: ${{ needs.review.result == 'success' && needs.review.outputs.decision == 'PASS' }}
+    if: ${{ needs.review.result == 'success' && needs.review.outputs.decision == 'PASS' && needs.review.outputs.confidence != '' && fromJSON(needs.review.outputs.confidence) >= 99.99 }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -173,6 +242,7 @@ jobs:
           DEMO_PASSWORD: ${{ secrets.DEMO_PASSWORD }}
           GITHUB_SHA: ${{ github.sha }}
           BUILD_MANIFEST: ${{ runner.temp }}/approved-build/images.json
+          APPROVED_BUILD_MANIFEST: ${{ runner.temp }}/approved-build/images.json
         run: bash scripts/deploy.sh
       - uses: actions/upload-artifact@v4
         with:

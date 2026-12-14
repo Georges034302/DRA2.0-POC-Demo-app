@@ -65,17 +65,24 @@ fi
 
 mkdir -p temp/reports
 {
-  echo '# Deployment Health Results'
+  echo '# Health Report'
   echo
-  echo "Status: $overall_status"
-  echo "Stage: $STAGE"
-  echo "Timestamp: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  echo "- Commit: ${GITHUB_SHA:-$(git rev-parse HEAD)}"
+  echo "- Stage: $STAGE"
+  echo "- Generated at: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  echo "- Frontend: $health_status"
+  echo "- Backend: Not directly probed"
+  echo "- Database: Not directly probed"
+  echo "- Dependency status:"
+  echo "- Log checks:"
+  echo
+  echo '## Frontend'
   if [[ -n "$fqdn" ]]; then
-    echo "Frontend URL: https://$fqdn"
+    echo "- URL: https://$fqdn"
   else
-    echo 'Frontend URL: (unavailable)'
+    echo '- URL: unavailable'
   fi
-  echo "Health Endpoint: $health_status"
+  echo "- Endpoint: $health_status"
   echo
   echo '## Services'
   echo
@@ -103,9 +110,19 @@ mkdir -p temp/reports
 
     echo "| $service | $revisions | $service_status | $log_lines |"
   done
-} > temp/reports/results.md
+  score=0.00
+  if [[ "$health_status" == ok ]]; then
+    healthy=1
+  else
+    healthy=0
+  fi
+  score="$(awk "BEGIN { printf \"%.2f\", ($healthy / 1) * 100 }")"
+  echo "- Score: $score"
+} > temp/reports/health_report.md
 
-cat temp/reports/results.md
+cp temp/reports/health_report.md temp/reports/results.md
+
+cat temp/reports/health_report.md
 
 if [[ "$overall_status" != ok ]]; then
   exit 1

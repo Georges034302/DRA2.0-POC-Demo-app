@@ -26,12 +26,19 @@ if [[ ! "$BROKER_IMAGE_DIGEST" =~ ^ghcr\.io/[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+@sha2
   exit 1
 fi
 
-# Evidence is the build/test/deploy/health reports produced earlier in this same pipeline run
-# (scripts/build.sh, scripts/post-test.sh, scripts/deploy.sh STAGE=dev, scripts/post-deploy.sh STAGE=dev).
-REPORTS=(build_report.md test_report.md deployment_report.md results.md)
+# Evidence bundle reviewed before production promotion.
+REPORTS=(
+  test_report.md
+  build_report.md
+  deployment_report.md
+  security_report.md
+  environment_report.md
+  availability_report.md
+  health_report.md
+)
 for report in "${REPORTS[@]}"; do
   if [[ ! -f "temp/reports/$report" ]]; then
-    echo "Missing temp/reports/$report — run build.sh, post-test.sh, deploy.sh, and post-deploy.sh first" >&2
+    echo "Missing temp/reports/$report — all seven evidence reports are required" >&2
     exit 1
   fi
 done
@@ -46,9 +53,7 @@ for report in "${REPORTS[@]}"; do
   head -c 120000 "temp/reports/$report" > "$IN/$report"
 done
 
-# mode=pre_deploy is used deliberately even though this review happens after the dev-stage
-# deployment: per docs/broker.md, only pre_deploy policy supports APPROVAL_REQUIRED, which
-# this pipeline needs to gate promotion to prod. post_deploy policy has no approval tier.
+# This review happens after the dev-stage deployment but before production promotion.
 jq -n \
   --arg mode pre_deploy \
   --arg repository "$GITHUB_REPOSITORY" \
@@ -76,17 +81,65 @@ if outcome="$(jq -r '.outcome // "ERROR"' "$OUT/result.json" 2>/dev/null)"; then
   case "$outcome" in
     PASS) expected_code=0 ;;
     FAIL) expected_code=10 ;;
-    APPROVAL_REQUIRED) expected_code=20 ;;
     ERROR) expected_code=30 ;;
     *) expected_code=-1 ;;
   esac
   if [[ "$expected_code" == "$exit_code" ]]; then
-    decision="$outcome"
+    if [[ "$outcome" == PASS ]]; then
+      if jq -e '
+        ((.metrics.confidence_percent | type) == "number")
+        and (.metrics.confidence_percent >= 99.99)
+        and (.metrics.confidence_percent <= 100)
+        and ((.metrics.review_scores.tests | type) == "number")
+        and ((.metrics.review_scores.build | type) == "number")
+        and ((.metrics.review_scores.deployment | type) == "number")
+        and ((.metrics.review_scores.security | type) == "number")
+        and ((.metrics.review_scores.environment | type) == "number")
+        and ((.metrics.review_scores.availability | type) == "number")
+        and ((.metrics.review_scores.health | type) == "number")
+        and (.metrics.review_scores.tests >= 0 and .metrics.review_scores.tests <= 100)
+        and (.metrics.review_scores.build >= 0 and .metrics.review_scores.build <= 100)
+        and (.metrics.review_scores.deployment >= 0 and .metrics.review_scores.deployment <= 100)
+        and (.metrics.review_scores.security >= 0 and .metrics.review_scores.security <= 100)
+        and (.metrics.review_scores.environment >= 0 and .metrics.review_scores.environment <= 100)
+        and (.metrics.review_scores.availability >= 0 and .metrics.review_scores.availability <= 100)
+        and (.metrics.review_scores.health >= 0 and .metrics.review_scores.health <= 100)
+        and (.metrics.confidence_percent == ((([
+          .metrics.review_scores.tests,
+          .metrics.review_scores.build,
+          .metrics.review_scores.deployment,
+          .metrics.review_scores.security,
+          .metrics.review_scores.environment,
+          .metrics.review_scores.availability,
+          .metrics.review_scores.health
+        ] | add) / 7 * 100 | round) / 100))
+      ' "$OUT/result.json" >/dev/null 2>&1; then
+        if jq -e '
+          ([.findings[]?.severity] | index("CRITICAL") == null)
+          and ([.findings[]?.severity] | index("HIGH") == null)
+          and ([.findings[]?.severity] | index("MEDIUM") == null)
+        ' "$OUT/result.json" >/dev/null 2>&1; then
+          decision="$outcome"
+        else
+          decision='FAIL'
+        fi
+      else
+        decision='ERROR'
+      fi
+    else
+      decision="$outcome"
+    fi
   fi
 fi
 
 if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
   echo "decision=$decision" >> "$GITHUB_OUTPUT"
+  if [[ "$decision" == PASS ]]; then
+    confidence="$(jq -r '.metrics.confidence_percent' "$OUT/result.json")"
+  else
+    confidence='0.00'
+  fi
+  echo "confidence=$confidence" >> "$GITHUB_OUTPUT"
 fi
 
 echo "Governance outcome: $decision"
