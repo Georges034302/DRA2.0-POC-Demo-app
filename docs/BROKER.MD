@@ -37,33 +37,29 @@ Evidence -> Applicable controls -> Organization policy -> Broker outcome
 
 ## Review Method
 
-This pipeline uses `pre_deploy` review only. Review occurs after the dev-stage deployment and health check, before the production promotion decision.
+The pipeline uses `pre_deploy` review after the dev-stage deployment and health check.
 
-The Broker performs seven independent review modes, one for each evidence report:
+The Broker evaluates seven evidence domains:
 
-| Review mode | Evidence domain |
-|-------------|-----------------|
-| Tests | Functional and post-commit test results |
-| Build | Build status and immutable image digests |
-| Deployment | Deployment configuration and revision status |
-| Security | Application and network security findings |
-| Environment | Runtime, platform, and infrastructure validation |
-| Availability | Endpoint reachability, latency, and resilience |
-| Health | Service health and dependency status |
+| Domain | Runtime report |
+|--------|----------------|
+| Tests | `test_report.md` |
+| Build | `build_report.md` |
+| Deployment | `deployment_report.md` |
+| Security | `security_report.md` |
+| Environment | `environment_report.md` |
+| Availability | `availability_report.md` |
+| Health | `health_report.md` |
 
-Each review mode produces a confidence score from `0.00` to `100.00`. The seven report scores are combined into one promotion confidence:
+GitHub Actions creates these reports in temporary runner storage. `scripts/review.sh` supplies the bundle to the read-only Broker container.
+
+Each domain produces a score from `0.00` to `100.00`. Promotion confidence is the arithmetic mean of all seven scores:
 
 ```text
 Promotion confidence =
-(Test score + Build score + Deployment score + Security score
-+ Environment score + Availability score + Health score) / 7
+(Tests + Build + Deployment + Security
++ Environment + Availability + Health) / 7
 ```
-
-GitHub Actions creates the reports in temporary runner storage, and `scripts/review.sh` supplies the bundle to the read-only Broker container. The reports are not permanent source files.
-
-The POC currently provides test, build, deployment, and health evidence. Security, environment, and availability reporting are future additions. The Broker returns ERROR until every report required by the active policy is present and valid.
-
-Developer-triggered pre-commit lint, secret, and dependency checks are not Broker evidence. They are the first local security gate and prevent a failed commit from entering CI. CI must independently repeat security validation for evidence review.
 
 ## Exit Codes & Outcomes
 
