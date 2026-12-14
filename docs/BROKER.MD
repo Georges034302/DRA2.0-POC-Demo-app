@@ -36,25 +36,33 @@ Evidence -> Applicable controls -> Organization policy -> Broker outcome
 
 Standards define applicable controls. Controls set the requirements against which evidence is evaluated. Organization policy determines how control findings affect the final PASS, FAIL, or ERROR outcome.
 
-## Review Mode
+## Review Method
 
-This pipeline uses `pre_deploy` only. Review occurs after the dev-stage deployment and health check, before the production promotion decision.
+This pipeline uses `pre_deploy` review only. Review occurs after the dev-stage deployment and health check, before the production promotion decision.
 
-The Broker evaluates these evidence reports:
+The Broker performs seven independent review modes, one for each evidence report:
 
-| Report | Evidence |
-|--------|----------|
-| `test_report.md` | Unit, integration, and functional test results |
-| `build_report.md` | Build status and immutable image digests |
-| `deployment_report.md` | Deployment configuration and revision status |
-| `security_report.md` | Application and network security findings |
-| `environment_report.md` | Runtime, platform, and infrastructure validation |
-| `availability_report.md` | Endpoint reachability, latency, and resilience checks |
-| `health_report.md` | Service health and dependency status |
+| Review mode | Evidence domain |
+|-------------|-----------------|
+| Tests | Functional and post-commit test results |
+| Build | Build status and immutable image digests |
+| Deployment | Deployment configuration and revision status |
+| Security | Application and network security findings |
+| Environment | Runtime, platform, and infrastructure validation |
+| Availability | Endpoint reachability, latency, and resilience |
+| Health | Service health and dependency status |
+
+Each review mode produces a confidence score from `0.00` to `100.00`. The seven report scores are combined into one promotion confidence:
+
+```text
+Promotion confidence =
+(Test score + Build score + Deployment score + Security score
++ Environment score + Availability score + Health score) / 7
+```
 
 GitHub Actions creates the reports in temporary runner storage, and `scripts/review.sh` supplies the bundle to the read-only Broker container. The reports are not permanent source files.
 
-The POC currently generates `test_report.md`, `build_report.md`, `deployment_report.md`, and `results.md` (the source for health evidence); the other three reports are required future evidence additions. The final report names should be normalized to the seven-name bundle above. The Broker must return ERROR unless all required reports for the selected policy are present and valid.
+The POC currently provides test, build, deployment, and health evidence. Security, environment, and availability reporting are future additions. The Broker returns ERROR until every report required by the active policy is present and valid.
 
 Developer-triggered pre-commit lint, secret, and dependency checks are not Broker evidence. They are the first local security gate and prevent a failed commit from entering CI. CI must independently repeat security validation for evidence review.
 
@@ -84,9 +92,11 @@ LOW               →  PASS (exit 0)
 INFO              →  PASS (exit 0)
 ```
 
-**Confidence threshold:** PASS requires at least 99.99% confidence that no CRITICAL, HIGH, or MEDIUM finding exists. FAIL is returned at lower confidence or for a CRITICAL, HIGH, or MEDIUM finding. ERROR is returned when evidence validation or analysis cannot complete.
+**Confidence threshold:** PASS requires the combined promotion confidence to be greater than or equal to `99.99%`, with no CRITICAL, HIGH, or MEDIUM finding blocking the release.
 
-The Broker must include the confidence value in `metrics.confidence_percent` and must not return PASS unless it is greater than or equal to 99.99.
+FAIL is returned below `99.99%` or when a blocking finding exists. ERROR is returned when evidence validation or analysis cannot complete.
+
+The Broker must include each review score in `metrics.review_scores` and the combined value in `metrics.confidence_percent`. It must not return PASS unless `confidence_percent >= 99.99`.
 
 ## Input Validation
 
@@ -139,6 +149,15 @@ Broker returns JSON with complete analysis:
     "evidence_items_analyzed": 5,
     "scan_duration_ms": 2345,
     "model_used": "gemini-2.0-flash|groq-large",
+    "review_scores": {
+      "tests": 100.00,
+      "build": 100.00,
+      "deployment": 100.00,
+      "security": 100.00,
+      "environment": 100.00,
+      "availability": 100.00,
+      "health": 99.93
+    },
     "confidence_percent": 99.99
   }
 }
@@ -164,7 +183,7 @@ API keys, passwords, database credentials, private keys, personal data, propriet
 Invoked by: **ci-cd.yml** workflow  
 Script: **scripts/review.sh**  
 Triggered: After the dev-stage deploy and health check complete  
-Mode: Always `pre_deploy` (see [Review Modes](#review-modes))  
+Mode: Always `pre_deploy` (see [Review Method](#review-method))
 On PASS: `scripts/deploy.sh STAGE=prod` promotes the same digest
 
 ### Configuration
