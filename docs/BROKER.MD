@@ -2,9 +2,9 @@
 
 ## Overview
 
-**AI-Broker** is the external, independently maintained governance engine that reviews release evidence and controls production promotion.
+**AI-Broker** is an external, independently maintained governance engine that evaluates release evidence and authorizes production promotion.
 
-It analyzes evidence using Gemini or Groq, applies organization policy and applicable controls, and returns PASS, FAIL, or ERROR. It does not deploy, roll back, or modify the application. Findings are model-generated recommendations, not verified vulnerabilities.
+The Broker analyzes evidence using an AI provider, applies organization policy and applicable controls, and returns PASS, FAIL, or ERROR. It may use providers such as Gemini or Groq but is not limited to them. CI/CD promotes the reviewed image from dev to prod only on PASS at confidence >= 99.99%; production remains unchanged otherwise.
 
 ## Broker Structure
 
@@ -20,13 +20,13 @@ controls/
 evidence/
 ```
 
-- `policies/` — Organization release policy and decision rules
+- `policies/` — Organization policy documents, release rules, confidence thresholds, and PASS/FAIL/ERROR mappings
 - `controls/` — Requirements used to evaluate evidence
-  - `standards/` — Compliance frameworks and control mappings
-  - `security/` — Application and network security requirements
-  - `availability/` — Endpoint, resilience, and uptime requirements
-  - `environment/` — Runtime, platform, and infrastructure requirements
-- `evidence/` — CI/CD test, build, deployment, and runtime evidence supplied for a release
+  - `standards/` — Compliance frameworks, control mappings, and applicable standard requirements
+  - `security/` — Application security, network security, secret handling, and dependency requirements
+  - `availability/` — Endpoint reachability, latency, resilience, and uptime requirements
+  - `environment/` — Runtime configuration, platform, container, OS, and infrastructure requirements
+- `evidence/` — CI/CD test, build, deployment, security, availability, environment, and health reports supplied for a release
 
 Evaluation follows this order:
 
@@ -34,7 +34,6 @@ Evaluation follows this order:
 Evidence -> Applicable controls -> Organization policy -> Broker outcome
 ```
 
-Standards define applicable controls. Controls set the requirements against which evidence is evaluated. Organization policy determines how control findings affect the final PASS, FAIL, or ERROR outcome.
 
 ## Review Method
 
