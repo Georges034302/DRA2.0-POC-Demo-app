@@ -5,7 +5,8 @@
 This POC demonstrates an evidence-driven release governance engine. The AI-Broker is the sole authority on promotion.
 
 - Developer-triggered pre-commit security checks are the first security gate and stop rejected commits before CI.
-- The pipeline collects test, build, deployment, and environment/health evidence.
+- The pipeline dynamically produces evidence reports in GitHub Actions runner storage based on the Broker’s control structure.
+- The current POC implements test, build, deployment, and health evidence. Additional evidence is introduced as its applicable policy, standards, and control domains are enabled.
 - The Broker evaluates release evidence against applicable controls and organization policy. Its control structure and decision rules are defined in [AI-Broker Reference](./BROKER.MD).
 - A Broker PASS promotes the exact SHA256 image digest already deployed to dev; no rebuild occurs.
 - Any other result blocks promotion and leaves production on its current digest.
@@ -42,7 +43,7 @@ This POC demonstrates an evidence-driven release governance engine. The AI-Broke
 - [ ] CI/CD pipeline runs end-to-end
   - test (DB/TASKS/SECURITY) → build → deploy to dev stage
   - unconditional on successful tests/build, no gate yet
-- [ ] The required test, build, deployment, and health evidence reports are produced in the GitHub Actions temporary runner storage
+- [ ] The required seven evidence reports are produced in the GitHub Actions temporary runner storage
 
 ### Phase 3
 - [ ] GHCR and AI provider secrets/vars configured in GitHub
