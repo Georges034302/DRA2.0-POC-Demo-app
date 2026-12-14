@@ -24,10 +24,10 @@ This POC demonstrates an evidence-driven release governance engine. The AI-Broke
 
 | Phase | Focus | Deliverable |
 |-------|-------|-------------|
-| 1 | Minimal working app | docker-compose up works, CRUD operations functional |
-| 2 | Test, build, deploy (dev) | `post-test.sh` (DB/TASKS/SECURITY suites), `build.sh` (ACR push), `deploy.sh STAGE=dev` — each produces a report |
-| 3 | AI-Broker review & promotion | `review.sh` sends all 4 reports to the Broker; PASS/approved `APPROVAL_REQUIRED` promotes the same digest to prod via `deploy.sh STAGE=prod`; FAIL/ERROR leaves prod untouched |
-| 4 | Live Azure rollout | Provision real dev/prod infra (`env-setup.sh`), configure OIDC/secrets (`auth-setup.sh`), exercise the full pipeline end-to-end against live Azure, tests/lint/security green, docs finalized, demo rehearsed |
+| 1 | Minimal working app | `docker-compose up` works, CRUD operations functional |
+| 2 | Azure infra + test/build/deploy (dev) | `env-setup.sh` (resource group, ACR, Container Apps env, Log Analytics), `auth-setup.sh` (OIDC + GitHub vars), `post-test.sh`/`build.sh`/`deploy.sh STAGE=dev` — each produces a report |
+| 3 | AI-Broker review & promotion | `review.sh` sends all 4 reports to the Broker; only a `PASS` promotes the same digest to prod via `deploy.sh STAGE=prod`; `FAIL`/`ERROR`/`APPROVAL_REQUIRED` all block promotion, prod untouched |
+| 4 | Live Azure rollout | Exercise the full pipeline end-to-end against live Azure infra provisioned in Phase 2, tests/lint/security green, docs finalized, demo rehearsed |
 
 ## Technology Stack
 
