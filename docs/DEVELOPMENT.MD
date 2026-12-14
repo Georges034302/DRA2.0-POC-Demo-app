@@ -8,8 +8,8 @@ This POC demonstrates an evidence-driven release governance engine. The AI-Broke
 - The pipeline dynamically produces evidence reports in GitHub Actions runner storage based on the Broker’s control structure.
 - The current POC implements test, build, deployment, and health evidence. Additional evidence is introduced as its applicable policy, standards, and control domains are enabled.
 - The Broker evaluates release evidence against applicable controls and organization policy. Its control structure and decision rules are defined in [AI-Broker Reference](./BROKER.MD).
-- A Broker PASS promotes the exact SHA256 image digest already deployed to dev; no rebuild occurs.
-- Any other result blocks promotion and leaves production on its current digest.
+- A Broker PASS at least 99.99% confidence promotes the exact SHA256 image digest already deployed to dev; no rebuild occurs.
+- Any other result, or a confidence level below the 99.99% promotion threshold, blocks promotion and leaves production on its current digest. The threshold is calculated according to the policy defined in [AI-Broker Reference](./BROKER.MD).
 - Promotion is fully automated; the development flow does not use a human approval gate.
 
 **Application is intentionally minimal** — focus is on the governance pipeline, not features.
