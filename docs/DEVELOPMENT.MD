@@ -5,7 +5,7 @@
 This POC demonstrates an evidence-driven release governance engine. The AI-Broker is the sole authority on promotion.
 
 - The pipeline collects test, build, deployment, and environment/health evidence.
-- The Broker evaluates that evidence against its release policy. Its 99.99% confidence gate and decision rules are defined in [AI-Broker Reference](./BROKER.MD).
+- The Broker evaluates release evidence against applicable controls and organization policy. Its control structure and decision rules are defined in [AI-Broker Reference](./BROKER.MD).
 - A Broker PASS promotes the exact SHA256 image digest already deployed to dev; no rebuild occurs.
 - Any other result blocks promotion and leaves production on its current digest.
 - Promotion is fully automated; the development flow does not use a human approval gate.
@@ -45,14 +45,14 @@ This POC demonstrates an evidence-driven release governance engine. The AI-Broke
 - [ ] GHCR and AI provider secrets/vars configured in GitHub
 - [ ] `review.sh` sends all 4 reports to the real AI-Broker container
   - see [AI-Broker Reference](./BROKER.MD) for the evidence/request schema
-- [ ] Broker applies the 99.99% confidence and finding policy defined in [BROKER.MD](./BROKER.MD)
+- [ ] Broker evaluates the evidence against applicable controls and organization policy defined in [BROKER.MD](./BROKER.MD)
 - [ ] Broker alone decides promotion; no human approval step
 - [ ] Only `PASS` promotes the same digest to prod (`deploy.sh STAGE=prod`)
 - [ ] Any other outcome blocks promotion, prod untouched
 
 ### Phase 4
 - [ ] Full pipeline exercised end-to-end against live Azure dev/prod infra provisioned in Phase 2
-- [ ] Promotion only occurs at the Broker's 99.99% confidence threshold
+- [ ] Promotion occurs only after the Broker returns PASS
 - [ ] Produces at least one real promoted run and one real blocked run
 - [ ] All tests passing
 - [ ] Linting and security checks passing

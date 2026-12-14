@@ -10,6 +10,36 @@
 - **Non-Constructive:** Makes recommendations; does not deploy, rollback, or modify code
 - **Model Findings:** Results are model-generated; not verified vulnerabilities
 
+## Broker Structure
+
+The Broker separates governance rules from pipeline evidence:
+
+```text
+policies/
+controls/
+  standards/
+  security/
+  availability/
+  environment/
+evidence/
+```
+
+- `policies/` — Organization release policy and decision rules
+- `controls/` — Requirements used to evaluate evidence
+  - `standards/` — Compliance frameworks and control mappings
+  - `security/` — Application and network security requirements
+  - `availability/` — Endpoint, resilience, and uptime requirements
+  - `environment/` — Runtime, platform, and infrastructure requirements
+- `evidence/` — CI/CD test, build, deployment, and runtime evidence supplied for a release
+
+Evaluation follows this order:
+
+```text
+Evidence -> Applicable controls -> Organization policy -> Broker outcome
+```
+
+Standards define applicable controls. Controls set the requirements against which evidence is evaluated. Organization policy determines how control findings affect the final PASS, FAIL, or ERROR outcome.
+
 ## Review Modes
 
 The Broker supports two modes; **This pipeline only ever uses `pre_deploy`** (see [Workflow Integration](#workflow-integration) below).
