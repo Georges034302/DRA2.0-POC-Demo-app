@@ -32,6 +32,9 @@ graph TB
         Build["Build<br/>ACR Push"]
         DeployDev["Deploy (dev)"]
         VerifyDev["Post-Deploy (dev)"]
+        Security["Security<br/>Evidence"]
+        Environment["Environment<br/>Evidence"]
+        Availability["Availability<br/>Evidence"]
         Broker["AI-Broker<br/>Review"]
         Evidence["Seven Evidence<br/>Reports"]
         Scores["Domain Scores<br/>0.00–100.00"]
@@ -44,7 +47,17 @@ graph TB
     FE -->|Proxy /api<br/>http:5000| API
     API -->|HTTP :5001<br/>Internal token| DB
     
-    Test --> Build --> DeployDev --> VerifyDev --> Evidence
+    Test --> Build --> DeployDev --> VerifyDev
+    Test --> Evidence
+    Build --> Evidence
+    DeployDev --> Evidence
+    DeployDev --> Security
+    DeployDev --> Environment
+    DeployDev --> Availability
+    VerifyDev --> Evidence
+    Security --> Evidence
+    Environment --> Evidence
+    Availability --> Evidence
     Evidence --> Broker
     Broker --> Scores
     Scores --> Confidence
@@ -61,6 +74,9 @@ graph TB
     style Build fill:#E74C3C,stroke:#000,stroke-width:2px,color:#fff,font-size:18px
     style DeployDev fill:#16A085,stroke:#000,stroke-width:2px,color:#fff,font-size:18px
     style VerifyDev fill:#16A085,stroke:#000,stroke-width:2px,color:#fff,font-size:18px
+    style Security fill:#E74C3C,stroke:#000,stroke-width:2px,color:#fff,font-size:18px
+    style Environment fill:#16A085,stroke:#000,stroke-width:2px,color:#fff,font-size:18px
+    style Availability fill:#16A085,stroke:#000,stroke-width:2px,color:#fff,font-size:18px
     style Broker fill:#9B59B6,stroke:#000,stroke-width:2px,color:#fff,font-size:18px
     style Evidence fill:#9B59B6,stroke:#000,stroke-width:2px,color:#fff,font-size:18px
     style Scores fill:#34495E,stroke:#000,stroke-width:2px,color:#fff,font-size:18px
@@ -84,8 +100,14 @@ graph TB
 graph LR
     A["🧪 Test<br/>DB/TASKS/SECURITY"] --> B["🔨 Build & Publish"]
     B --> C["🚀 Deploy (dev)"]
-    C --> D["🩺 Post-Deploy (dev)"]
-    D -->|7 reports| E["🔍 AI-Broker Review"]
+    C --> D["🩺 Health Evidence"]
+    C --> I["🛡️ Security Evidence"]
+    C --> J["⚙️ Environment Evidence"]
+    C --> K["📡 Availability Evidence"]
+    D --> E["🔍 AI-Broker Review"]
+    I --> E
+    J --> E
+    K --> E
     E -->|confidence| F{"PASS >=99.99%"}
     F -->|YES| G["✅ Promote to Prod"]
     F -->|NO| H["❌ Reject"]
@@ -94,6 +116,9 @@ graph LR
     style B fill:#E74C3C,stroke:#000,stroke-width:2px,color:#fff,font-size:18px
     style C fill:#16A085,stroke:#000,stroke-width:2px,color:#fff,font-size:18px
     style D fill:#16A085,stroke:#000,stroke-width:2px,color:#fff,font-size:18px
+    style I fill:#E74C3C,stroke:#000,stroke-width:2px,color:#fff,font-size:18px
+    style J fill:#16A085,stroke:#000,stroke-width:2px,color:#fff,font-size:18px
+    style K fill:#16A085,stroke:#000,stroke-width:2px,color:#fff,font-size:18px
     style E fill:#9B59B6,stroke:#000,stroke-width:2px,color:#fff,font-size:18px
     style F fill:#34495E,stroke:#000,stroke-width:2px,color:#fff,font-size:18px
     style G fill:#27AE60,stroke:#000,stroke-width:2px,color:#fff,font-size:18px
@@ -214,10 +239,13 @@ DRA2.0-POC-Demo-app/
 │   ├── deploy.sh                   # Deploys digest to dev or prod stage, writes deployment_report.md
 │   ├── post-deploy.sh              # Collects stage health evidence, writes health_report.md
 │   ├── review.sh                   # Sends all 7 reports to the Broker, emits the decision
+│   ├── security-report.sh          # Produces security_report.md from security and audit evidence
+│   ├── environment-report.sh       # Produces environment_report.md from Azure Container Apps status
+│   ├── availability-report.sh      # Produces availability_report.md from endpoint probes
 │   └── cleanup.sh                  # Deletes the Azure resource group (guarded by confirmation)
 ├── .github/
 │   └── workflows/
-│       └── ci-cd.yml                # test → build → deploy(dev) → verify(dev) → review → promote(prod)
+│       └── ci-cd.yml                # test → build → deploy(dev) → evidence → review → promote(prod)
 ├── .pre-commit-config.yaml          # Wires tests/pre-commit/ into git's pre-commit hook
 ├── docker-compose.yml              # 3-container orchestration config
 ├── README.MD                       # Project overview and quick start
@@ -233,12 +261,12 @@ DRA2.0-POC-Demo-app/
 - **database/**: Flask CRUD API over SQLite (`init-db.py` seeds schema/data on start)
 - **tests/**: `pre-commit/` (local lint/secrets/dependency gates) and `post-commit/` (DB/TASKS/SECURITY app tests, run in CI)
 - **docs/**: Documentation hub (architecture, guides, reference)
-- **scripts/**: Azure auth/env setup, test/build/deploy/post-deploy/review/cleanup automation
+- **scripts/**: Azure auth/env setup, test/build/deploy/evidence/review/cleanup automation
 - **.github/workflows/**: Single CI/CD pipeline covering test through prod promotion
 
 ## Integration Points
 
-- **GitHub Actions**: Orchestrates test → build → deploy(dev) → verify(dev) → review → promote(prod)
+- **GitHub Actions**: Orchestrates test → build → deploy(dev) → health/security/environment/availability evidence → review → promote(prod)
 - **Broker container**: Stateless, pulled by digest from GHCR; reads 7 reports, calculates confidence, returns exit code
 - **Docker Registry (ACR)**: Stores images; both dev and prod deploys reference the exact same digest
 - **Azure Container Apps**: Dev/prod app pairs per service, sharing one environment/ACR/RG

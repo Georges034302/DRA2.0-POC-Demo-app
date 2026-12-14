@@ -102,6 +102,7 @@ jobs:
         env:
           AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
           STAGE: dev
+          GITHUB_SHA: ${{ github.sha }}
         run: bash scripts/post-deploy.sh
       - uses: actions/upload-artifact@v4
         if: always()
@@ -122,8 +123,10 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install security report dependencies
-        run: python -m pip install -r backend/requirements.txt -r database/requirements.txt pytest detect-secrets pip-audit
+        run: python -m pip install -r backend/requirements.txt -r database/requirements.txt pytest detect-secrets pip-audit ruff
       - name: Generate security evidence
+        env:
+          GITHUB_SHA: ${{ github.sha }}
         run: bash scripts/security-report.sh
       - uses: actions/upload-artifact@v4
         if: always()
@@ -147,6 +150,7 @@ jobs:
         env:
           AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
           STAGE: dev
+          GITHUB_SHA: ${{ github.sha }}
         run: bash scripts/environment-report.sh
       - uses: actions/upload-artifact@v4
         if: always()
@@ -170,6 +174,7 @@ jobs:
         env:
           AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
           STAGE: dev
+          GITHUB_SHA: ${{ github.sha }}
         run: bash scripts/availability-report.sh
       - uses: actions/upload-artifact@v4
         if: always()
