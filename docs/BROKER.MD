@@ -42,12 +42,21 @@ This pipeline uses `pre_deploy` only. Review occurs after the dev-stage deployme
 
 The Broker evaluates these evidence reports:
 
-- `test_report.md`
-- `build_report.md`
-- `deployment_report.md`
-- `results.md`
+| Report | Evidence |
+|--------|----------|
+| `test_report.md` | Unit, integration, and functional test results |
+| `build_report.md` | Build status and immutable image digests |
+| `deployment_report.md` | Deployment configuration and revision status |
+| `security_report.md` | Application and network security findings |
+| `environment_report.md` | Runtime, platform, and infrastructure validation |
+| `availability_report.md` | Endpoint reachability, latency, and resilience checks |
+| `health_report.md` | Service health and dependency status |
 
-The optional post-deployment review mode is documented for completeness but is not invoked by this pipeline.
+GitHub Actions creates the reports in temporary runner storage, and `scripts/review.sh` supplies the bundle to the read-only Broker container. The reports are not permanent source files.
+
+The POC currently generates `test_report.md`, `build_report.md`, `deployment_report.md`, and `results.md` (the source for health evidence); the other three reports are required future evidence additions. The final report names should be normalized to the seven-name bundle above. The Broker must return ERROR unless all required reports for the selected policy are present and valid.
+
+Developer-triggered pre-commit lint, secret, and dependency checks are not Broker evidence. They are the first local security gate and prevent a failed commit from entering CI. CI must independently repeat security validation for evidence review.
 
 ## Exit Codes & Outcomes
 

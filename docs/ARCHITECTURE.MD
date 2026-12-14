@@ -282,7 +282,8 @@ DRA2.0-POC-Demo-app/
 
 ## Testing Strategy
 
-- **Pre-commit** (`tests/pre-commit/`, local only): ruff lint, detect-secrets scan, pip-audit dependency scan
+- **Pre-commit security gate** (`tests/pre-commit/`, developer-triggered locally): Ruff lint, detect-secrets scan, and pip-audit dependency scan; failure blocks the commit before CI starts
+- **Pre-commit evidence**: This gate is not captured in the GitHub Actions runner or submitted to the Broker; its successful execution is enforced by the developer and repository workflow, while CI repeats independent post-commit validation
 - **Post-commit** (`tests/post-commit/`, CI via `scripts/post-test.sh`): DB suite (database CRUD), TASKS suite (backend functional), SECURITY suite (auth/token enforcement across both services)
 - **End-to-end**: Full pipeline exercised against live Azure dev/prod infra, Broker integration
 

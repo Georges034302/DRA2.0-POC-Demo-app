@@ -51,17 +51,20 @@ pre-commit install
 pre-commit run --all-files
 ```
 
+The pre-commit gate is the first security gate: it checks lint, secret exposure, and dependency vulnerabilities before a commit is created. A failed gate prevents the commit from entering CI.
+
 ## CI/CD Release Workflow
 
 **Dispatch:** Manual only via GitHub Actions UI (no automatic runs on main).
 
 **Stages:**
-1. Test: DB/TASKS/SECURITY suites (`scripts/post-test.sh`) → `test_report.md`
-2. Build images, push to ACR (`scripts/build.sh`) → `build_report.md`
-3. Deploy to dev stage (`scripts/deploy.sh STAGE=dev`) → `deployment_report.md`
-4. Post-deploy health check on dev stage (`scripts/post-deploy.sh STAGE=dev`) → `results.md`
-5. Broker review — reads all 4 reports (`scripts/review.sh`)
-6. Promote: same digest redeployed to prod stage (`scripts/deploy.sh STAGE=prod`) on PASS
+1. Developer gate: pre-commit lint, secret scanning, and dependency audit; failure blocks the commit
+2. Test: DB/TASKS/SECURITY suites (`scripts/post-test.sh`) → `test_report.md`
+3. Build images, push to ACR (`scripts/build.sh`) → `build_report.md`
+4. Deploy to dev stage (`scripts/deploy.sh STAGE=dev`) → `deployment_report.md`
+5. Post-deploy health check on dev stage (`scripts/post-deploy.sh STAGE=dev`) → `results.md`
+6. Broker review — reads the required evidence bundle (`scripts/review.sh`)
+7. Promote: same digest redeployed to prod stage (`scripts/deploy.sh STAGE=prod`) on PASS
 
 **Outcomes:**
 - `PASS` (0): Promote dev digest to prod

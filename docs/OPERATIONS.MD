@@ -12,6 +12,10 @@
 
 **Secrets:** Store all credentials in GitHub Actions protected secrets; never commit `.env` files or embed keys in source.
 
+**Developer Security Gate:** Pre-commit runs Ruff linting, detect-secrets scanning, and pip-audit dependency checks on the developer workstation. Failure prevents the commit and stops that change from entering the CI/CD pipeline. This gate is not an AI-Broker evidence report because it is local and not captured by GitHub Actions.
+
+**CI Security Validation:** CI repeats independent security checks and produces release evidence for the security report and test report. These CI results remain authoritative for Broker review.
+
 **Evidence Redaction:** Remove API keys, tokens, passwords, database credentials, SSH keys, and personal data before broker invocation. Broker attempts automatic masking but manual pre-filtering is required.
 
 **Broker Image:** Pin to approved GHCR digest (SHA256); never use floating tags. GHCR token must have `read:packages` access only.
@@ -87,6 +91,8 @@ pytest tests/post-commit -v
 ```sh
 pre-commit run --all-files
 ```
+
+Pre-commit is the developer-triggered first security gate. It is not collected as Broker evidence and does not replace CI security validation.
 
 **Lint shell scripts:**
 ```sh
