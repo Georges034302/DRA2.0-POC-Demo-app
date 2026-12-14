@@ -1,5 +1,7 @@
 # Script Alignment TODO
 
+## 1. Broker Evidence Bundle
+
 - [ ] Expand `scripts/review.sh` to require the seven evidence reports:
   - `test_report.md`
   - `build_report.md`
@@ -15,9 +17,13 @@
 - [ ] Verify `outcome`, `exit_code`, and aggregate confidence agree before promotion.
 - [ ] Preserve the Broker JSON and review artifact for auditability.
 
+## 2. Health Evidence
+
 - [ ] Rename or add `health_report.md` generation in `scripts/post-deploy.sh`.
 - [ ] Keep the current POC `results.md` until the health-report target migration is implemented.
 - [ ] Update `.github/workflows/ci-cd.yml` to upload `health_report.md` or the current health evidence name consistently.
+
+## 3. Missing Report Producers
 
 - [ ] Add `scripts/security-report.sh` for application and network security evidence.
 - [ ] Add `scripts/environment-report.sh` for runtime, platform, OS, containers, and infrastructure evidence.
@@ -26,6 +32,8 @@
 - [ ] Upload each report artifact from GitHub Actions.
 - [ ] Merge all seven report artifacts into runner temporary storage before `scripts/review.sh`.
 
+## 4. Report Contract
+
 - [ ] Add common report fields to Test, Build, Deployment, Security, Environment, Availability, and Health reports:
   - `Commit`
   - `Stage`
@@ -33,6 +41,8 @@
   - `Score: 0.00–100.00`
 - [ ] Add report-specific findings and metrics required by the Broker templates.
 - [ ] Keep report `Status` out of the evidence contract; Broker outcome remains PASS, FAIL, or ERROR.
+
+## 5. Report Scores
 
 - [ ] Implement the Test report score:
   - `(Passed / Total) x 100`
@@ -55,16 +65,22 @@
   - `(Healthy required components / Total required components) x 100`
 - [ ] Return `0.00` and ERROR for missing or invalid evidence.
 
+## 6. Confidence and Promotion Policy
+
 - [ ] Implement Broker confidence:
   - `(Test + Build + Deployment + Security + Environment + Availability + Health) / 7`
   - Round to two decimal places
 - [ ] Block promotion at confidence below `99.99`.
 - [ ] Enforce blocking CRITICAL, HIGH, or MEDIUM findings independently of confidence.
 
+## 7. Immutable Promotion
+
 - [ ] Preserve immutable promotion validation in `scripts/deploy.sh`.
 - [ ] Verify build manifest commit matches `GITHUB_SHA`.
 - [ ] Verify all three image digests match the reviewed dev deployment.
 - [ ] Reuse the existing reviewed digests for prod; do not rebuild.
+
+## 8. CI Promotion Gate
 
 - [ ] Update CI promotion gating:
   - Block every non-PASS outcome
