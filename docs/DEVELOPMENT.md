@@ -53,15 +53,15 @@ This POC demonstrates an evidence-driven release governance engine. The AI-Broke
 - [ ] GHCR and AI provider secrets/vars configured in GitHub
 - [ ] `review.sh` sends all 4 reports to the real AI-Broker container
   - see [AI-Broker Reference](./broker.md) for the evidence/request schema
-- [ ] Broker returns PASS/FAIL/APPROVAL_REQUIRED/ERROR from the evidence payload
-- [ ] Only a confident `PASS` promotes — no human approval step
-- [ ] Prod untouched on any outcome other than `PASS`
-- [ ] Prod promoted (`deploy.sh STAGE=prod`) on `PASS` only
+- [ ] Broker calculates a confidence score against its policy (CRITICAL/HIGH/MEDIUM findings)
+- [ ] Broker alone decides promotion — no human approval step
+- [ ] Only a `PASS` at ≥99.99% confidence promotes the same digest to prod (`deploy.sh STAGE=prod`)
+- [ ] Any other outcome blocks promotion, prod untouched
 
 ### Phase 4
-- [ ] Full pipeline exercised end-to-end against live Azure dev/prod infra
-  - produces at least one real promoted run (`PASS`)
-  - produces at least one real blocked run (`FAIL`/`ERROR`/`APPROVAL_REQUIRED`)
+- [ ] Full pipeline exercised end-to-end against live Azure dev/prod infra provisioned in Phase 2
+- [ ] Promotion only occurs at the Broker's 99.99% confidence threshold
+- [ ] Produces at least one real promoted run and one real blocked run
 - [ ] All tests passing
 - [ ] Linting and security checks passing
 - [ ] Documentation complete
