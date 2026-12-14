@@ -4,19 +4,11 @@
 
 This POC demonstrates an evidence-driven release governance engine. The AI-Broker is the sole authority on promotion.
 
-- Evidence collection from CI/CD pipelines
-  - Test results (`test_report.md`)
-  - Build results (`build_report.md`)
-  - Deployment results (`deployment_report.md`)
-  - Environment/health checks (`results.md`)
-- AI-Broker review of evidence
-  - Policy-driven review: Broker's context prompt evaluates the collected evidence against defined rules
-  - Calculation matrix: Broker scores findings (severity × category) into a confidence/risk score
-  - Decision matrix (gatekeeper): Broker only authorizes promotion when its calculated confidence is ≥99.99% that no CRITICAL/HIGH/MEDIUM finding exists
-- Promotion
-  - Fully automated: a Broker PASS triggers `deploy.sh STAGE=prod` in the same CI/CD run — no manual trigger
-  - Promotes the exact image digest (SHA256) already deployed to dev and reviewed — never a new build
-  - Anything other than a confident PASS blocks promotion — prod stays on its current digest
+- The pipeline collects test, build, deployment, and environment/health evidence.
+- The Broker evaluates that evidence against its release policy. Its 99.99% confidence gate and decision rules are defined in [AI-Broker Reference](./broker.md).
+- A Broker PASS promotes the exact SHA256 image digest already deployed to dev; no rebuild occurs.
+- Any other result blocks promotion and leaves production on its current digest.
+- Promotion is fully automated; the development flow does not use a human approval gate.
 
 **Application is intentionally minimal** — focus is on the governance pipeline, not features.
 
@@ -26,8 +18,8 @@ This POC demonstrates an evidence-driven release governance engine. The AI-Broke
 |-------|-------|-------------|
 | 1 | Minimal working app | <ul><li>`docker-compose up` works</li><li>CRUD operations functional</li></ul> |
 | 2 | Azure infra + test/build/deploy (dev) | <ul><li>`env-setup.sh` — resource group, ACR, Container Apps env, Log Analytics</li><li>`auth-setup.sh` — OIDC + GitHub vars</li><li>`post-test.sh` / `build.sh` / `deploy.sh STAGE=dev` — each produces a report</li></ul> |
-| 3 | AI-Broker review & promotion | <ul><li>`review.sh` sends all 4 reports to the Broker</li><li>Broker alone decides promotion</li><li>Only a confident `PASS` (≥99.99% confidence) promotes the same digest to prod via `deploy.sh STAGE=prod`</li><li>Any other outcome blocks promotion, prod untouched</li></ul> |
-| 4 | Live Azure rollout | <ul><li>Exercise the full pipeline end-to-end against live Azure infra from Phase 2</li><li>Promotion only occurs at the Broker's 99.99% confidence threshold</li><li>Produces at least one real promoted run and one real blocked run</li><li>Tests/lint/security green, docs finalized, demo rehearsed</li></ul> |
+| 3 | AI-Broker review & promotion | <ul><li>`review.sh` sends all 4 reports to the Broker</li><li>The Broker alone decides promotion</li><li>A PASS under the Broker policy promotes the same digest to prod via `deploy.sh STAGE=prod`</li><li>Every other outcome blocks promotion</li></ul> |
+| 4 | Live Azure rollout | <ul><li>Exercise the full pipeline end-to-end against live Azure infrastructure</li><li>Verify one promoted run and one blocked run</li><li>Complete tests, lint/security checks, documentation, and demo rehearsal</li></ul> |
 
 > For the technology stack and full repository layout, see [System Components](./architecture.md#system-components) and [Repository Structure in architecture.md](./architecture.md#repository-structure).
 
@@ -53,9 +45,9 @@ This POC demonstrates an evidence-driven release governance engine. The AI-Broke
 - [ ] GHCR and AI provider secrets/vars configured in GitHub
 - [ ] `review.sh` sends all 4 reports to the real AI-Broker container
   - see [AI-Broker Reference](./broker.md) for the evidence/request schema
-- [ ] Broker calculates a confidence score against its policy (CRITICAL/HIGH/MEDIUM findings)
-- [ ] Broker alone decides promotion — no human approval step
-- [ ] Only a `PASS` at ≥99.99% confidence promotes the same digest to prod (`deploy.sh STAGE=prod`)
+- [ ] Broker applies the 99.99% confidence and finding policy defined in [broker.md](./broker.md)
+- [ ] Broker alone decides promotion; no human approval step
+- [ ] Only `PASS` promotes the same digest to prod (`deploy.sh STAGE=prod`)
 - [ ] Any other outcome blocks promotion, prod untouched
 
 ### Phase 4

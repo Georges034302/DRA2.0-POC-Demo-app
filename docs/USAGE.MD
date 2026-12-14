@@ -61,16 +61,12 @@ pre-commit run --all-files
 3. Deploy to dev stage (`scripts/deploy.sh STAGE=dev`) → `deployment_report.md`
 4. Post-deploy health check on dev stage (`scripts/post-deploy.sh STAGE=dev`) → `results.md`
 5. Broker review — reads all 4 reports (`scripts/review.sh`)
-6. Approval gate if APPROVAL_REQUIRED (human review)
-7. Promote: same digest redeployed to prod stage (`scripts/deploy.sh STAGE=prod`) on PASS or an approved `APPROVAL_REQUIRED`
+6. Promote: same digest redeployed to prod stage (`scripts/deploy.sh STAGE=prod`) on PASS
 
 **Outcomes:**
 - `PASS` (0): Promote dev digest to prod
 - `FAIL` (10): Reject; prod untouched
-- `APPROVAL_REQUIRED` (20): Route to `dra-approval` environment
 - `ERROR` (30): Reject; prod untouched
-
-**Approval:** Protected GitHub environment (`dra-approval`) with required reviewers.
 
 ## Important Notes
 

@@ -8,7 +8,7 @@ Public visibility does not grant permission to copy, modify, test, deploy, or re
 
 This repository contains the demo application and the CI/CD workflows that invoke AI-Broker. The private broker is maintained separately; its source and package access are not provided by this repository.
 
-AI-Broker reviews selected evidence using Gemini or Groq and returns policy outcomes. The consuming workflows enforce approval and deployment gates; the broker does not build, deploy, modify code, or roll back the application.
+AI-Broker reviews selected evidence using Gemini or Groq and returns policy outcomes. The consuming workflows enforce deployment gates; the broker does not build, deploy, modify code, or roll back the application.
 
 Never include credentials, tokens, personal data, sensitive evidence, or private broker source in public issues or other public communications.
 

@@ -8,8 +8,6 @@
 
 **Release Trigger:** Manual dispatch via GitHub Actions UI (no automatic runs on main).
 
-**Approval Gate:** GitHub environment protection (`dra-approval`) with required reviewers for APPROVAL_REQUIRED decisions.
-
 ## Security
 
 **Secrets:** Store all credentials in GitHub Actions protected secrets; never commit `.env` files or embed keys in source.
@@ -129,11 +127,6 @@ lsof -i :5001
 - Verify broker image digest exists and is accessible
 - Check API quotas in provider dashboards
 
-**Deployment blocked by APPROVAL_REQUIRED:**
-- Verify `dra-approval` environment exists in repository settings
-- Confirm required reviewers are configured
-- Approve workflow run in GitHub Actions UI
-
 **Data lost after container restart:**
 This is expected; SQLite is ephemeral. Configure Docker volume for persistence:
 ```yaml
@@ -151,7 +144,6 @@ volumes:
 - Tests: 2-3 min
 - Deploy (dev): 2-5 min
 - Broker invocation: 2-5 min (provider-dependent)
-- Approval gate: 5-30 min (human-driven, only if APPROVAL_REQUIRED)
 - Promote (prod): 2-5 min
 - **Total pipeline:** ~15-35 min per release
 

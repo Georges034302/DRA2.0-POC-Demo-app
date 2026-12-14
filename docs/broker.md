@@ -6,13 +6,13 @@
 
 - **Maintained Separately:** Not included in this repository
 - **Evidence Analysis:** Reviews code, build, and deployment data using Gemini or Groq
-- **Policy Enforcement:** Maps findings to outcomes: PASS, FAIL, APPROVAL_REQUIRED, ERROR
+- **Policy Enforcement:** Maps findings to outcomes: PASS, FAIL, or ERROR
 - **Non-Constructive:** Makes recommendations; does not deploy, rollback, or modify code
 - **Model Findings:** Results are model-generated; not verified vulnerabilities
 
 ## Review Modes
 
-The Broker supports two modes; **this pipeline only ever uses `pre_deploy`** (see [Workflow Integration](#workflow-integration) below) because only that mode supports `APPROVAL_REQUIRED`, which the pipeline needs to gate promotion to prod.
+The Broker supports two modes; **This pipeline only ever uses `pre_deploy`** (see [Workflow Integration](#workflow-integration) below).
 
 ### Pre-Deployment Review
 
@@ -22,8 +22,8 @@ Analyzes code changes and build evidence **before deployment**.
 |--------|---------|
 | **Trigger** | After the dev-stage deployment and health check complete |
 | **Evidence** | `test_report.md`, `build_report.md`, `deployment_report.md`, `results.md` (see [DEVELOPMENT.md](./DEVELOPMENT.md#evidence-collection)) |
-| **Policy** | CRITICAL/HIGH → FAIL; MEDIUM → APPROVAL_REQUIRED; LOW/INFO → PASS |
-| **Gate** | Can block, require approval, or pass |
+| **Policy** | CRITICAL/HIGH/MEDIUM → FAIL; LOW/INFO → PASS |
+| **Gate** | PASS allows promotion; FAIL or ERROR blocks promotion |
 | **Duration** | Completes before the promote-to-prod decision |
 
 ### Post-Deployment Review
@@ -46,13 +46,12 @@ AI-Broker returns exit codes that represent policy decisions (not severity score
 |------|---------|---------|--------|
 | `0` | `PASS` | Findings comply with policy | Proceed to next stage |
 | `10` | `FAIL` | Findings violate policy | Block release / Fail verification |
-| `20` | `APPROVAL_REQUIRED` | Pre-deployment needs approval | Route to approval gate |
 | `30` | `ERROR` | Scan incomplete or invalid | Block release / Fail verification |
 
 **Notes:**
 - Exit codes apply to policy, not individual findings
 - Errors never authorize deployment
-- APPROVAL_REQUIRED only appears in pre-deployment mode
+The Broker may return no outcome that triggers human approval.
 
 ## Policy Evaluation
 
@@ -63,12 +62,12 @@ Finding Severity  →  Decision
 ─────────────────────────────
 CRITICAL          →  FAIL (exit 10)
 HIGH              →  FAIL (exit 10)
-MEDIUM            →  APPROVAL_REQUIRED (exit 20)
+MEDIUM            →  FAIL (exit 10)
 LOW               →  PASS (exit 0)
 INFO              →  PASS (exit 0)
 ```
 
-**Outcome:** Block release, require human approval, or pass.
+**Outcome:** PASS only when the Broker has at least 99.99% confidence that no CRITICAL, HIGH, or MEDIUM finding exists. All other outcomes block release.
 
 ### Post-Deployment Policy (Default)
 
@@ -127,7 +126,7 @@ Broker returns JSON with complete analysis:
 
 ```json
 {
-  "outcome": "PASS|FAIL|APPROVAL_REQUIRED|ERROR",
+  "outcome": "PASS|FAIL|ERROR",
   "exit_code": 0,
   "summary": "Human-readable summary of key findings",
   "findings": [
@@ -186,7 +185,7 @@ Invoked by: **ci-cd.yml** workflow
 Script: **scripts/review.sh**  
 Triggered: After the dev-stage deploy and health check complete  
 Mode: Always `pre_deploy` (see [Review Modes](#review-modes))  
-On PASS/approved APPROVAL_REQUIRED: `scripts/deploy.sh STAGE=prod` promotes the same digest
+On PASS: `scripts/deploy.sh STAGE=prod` promotes the same digest
 
 ### Configuration
 

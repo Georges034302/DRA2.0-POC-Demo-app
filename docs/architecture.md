@@ -10,8 +10,8 @@ The POC demonstrates a release governance system where a Broker (policy engine) 
 3. **Deploying** to a dev-stage Azure Container Apps environment
 4. **Collecting evidence** from the test, build, deploy, and post-deploy stages
 5. **Evaluating policies** against that evidence (AI-Broker)
-6. **Making deterministic decisions** (PASS, FAIL, APPROVAL_REQUIRED, ERROR)
-7. **Promoting** the same approved digest to production on PASS (or an approved APPROVAL_REQUIRED)
+6. **Making deterministic decisions** (PASS, FAIL, or ERROR)
+7. **Promoting** the same approved digest to production on PASS
 
 ## System Architecture
 
@@ -41,7 +41,7 @@ graph TB
     API -->|HTTP :5001<br/>Internal token| DB
     
     Test --> Build --> DeployDev --> VerifyDev --> Broker
-    Broker -->|PASS or approved| Promote
+    Broker -->|PASS| Promote
     DeployDev -.->|deploys| App
     Promote -.->|promotes same digest| App
     
@@ -77,9 +77,6 @@ graph LR
     E -->|decision| F{"Exit Code"}
     F -->|0: PASS| G["✅ Promote to Prod"]
     F -->|10/30: FAIL/ERROR| H["❌ Reject"]
-    F -->|20: APPROVAL_REQUIRED| I["⏳ Human Approval Gate"]
-    I -->|approved| G
-    I -->|rejected| H
     
     style A fill:#E74C3C,stroke:#000,stroke-width:2px,color:#fff
     style B fill:#E74C3C,stroke:#000,stroke-width:2px,color:#fff
@@ -89,7 +86,6 @@ graph LR
     style F fill:#34495E,stroke:#000,stroke-width:2px,color:#fff
     style G fill:#27AE60,stroke:#000,stroke-width:2px,color:#fff
     style H fill:#E67E22,stroke:#000,stroke-width:2px,color:#fff
-    style I fill:#F39C12,stroke:#000,stroke-width:2px,color:#fff
 ```
 
 ## Exit Codes & Policy Outcomes
@@ -100,7 +96,6 @@ The Broker returns deterministic exit codes that drive the promotion decision:
 |-----------|---------|--------|-------|
 | 0 | PASS | Promote same digest to prod | All policies satisfied |
 | 10 | FAIL | Reject; prod untouched | Policy violation; no approval gate |
-| 20 | APPROVAL_REQUIRED | Route to human gate | Medium/minor findings; approval can override |
 | 30 | ERROR | Reject; prod untouched | Validation failure or provider error |
 
 ## Evidence Collection
@@ -125,9 +120,8 @@ graph TD
     B -->|invalid| D["❌ EXIT 30: ERROR"]
     C -->|all pass| E["✅ EXIT 0: PASS"]
     C -->|critical findings| F["❌ EXIT 10: FAIL"]
-    C -->|medium findings| H["⏳ EXIT 20: APPROVAL_REQUIRED"]
+    C -->|medium or high findings| F
     E -->|promote| J["Promote same digest<br/>dev → prod"]
-    H -->|human approves| J
     
     style A fill:#9B59B6,stroke:#000,stroke-width:2px,color:#fff
     style B fill:#E74C3C,stroke:#000,stroke-width:2px,color:#fff
@@ -135,7 +129,6 @@ graph TD
     style D fill:#E67E22,stroke:#000,stroke-width:2px,color:#fff
     style E fill:#27AE60,stroke:#000,stroke-width:2px,color:#fff
     style F fill:#E67E22,stroke:#000,stroke-width:2px,color:#fff
-    style H fill:#F39C12,stroke:#000,stroke-width:2px,color:#fff
     style J fill:#27AE60,stroke:#000,stroke-width:2px,color:#fff
 ```
 
@@ -152,7 +145,7 @@ Example flow:
 1. Build produces image digest `sha256:abc123def456...`
 2. Digest is deployed to the dev stage; reports collected (digest included in `build_report.md`/`deployment_report.md`)
 3. Broker evaluates policy against all 4 reports
-4. If approved (PASS or approved APPROVAL_REQUIRED), `scripts/deploy.sh STAGE=prod` redeploys exact `sha256:abc123def456...` to prod
+4. If Broker returns PASS, `scripts/deploy.sh STAGE=prod` redeploys exact `sha256:abc123def456...` to prod
 5. No rebuild, no recompilation—exact image that was reviewed runs in production
 
 ## System Components
@@ -282,9 +275,8 @@ DRA2.0-POC-Demo-app/
 
 ## Integration Points
 
-- **GitHub Actions**: Orchestrates test → build → deploy(dev) → verify(dev) → review → promote(prod); routes to approval when required
+- **GitHub Actions**: Orchestrates test → build → deploy(dev) → verify(dev) → review → promote(prod)
 - **Broker container**: Stateless, pulled by digest from GHCR; reads 4 reports, returns exit code
-- **Approval gate**: GitHub environment protection (`dra-approval`) with required reviewers (out of scope: issue/PR-based approval UIs)
 - **Docker Registry (ACR)**: Stores images; both dev and prod deploys reference the exact same digest
 - **Azure Container Apps**: Dev/prod app pairs per service, sharing one environment/ACR/RG
 
@@ -300,4 +292,3 @@ DRA2.0-POC-Demo-app/
 - **No hardcoded credentials**: All secrets in environment variables or GitHub Secrets
 - **Policy as code**: Policies should be version-controlled and auditable
 - **Audit trail**: Every decision logged with evidence payload, timestamp, decision, and rationale
-- **Approval routing**: Clear escalation path for human review (GitHub issue or custom UI)
