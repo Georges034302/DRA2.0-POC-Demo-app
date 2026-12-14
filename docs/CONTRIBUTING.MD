@@ -8,7 +8,7 @@ Public visibility does not grant permission to copy, modify, test, deploy, or re
 
 This repository contains the demo application and the CI/CD workflows that invoke AI-Broker. The private broker is maintained separately; its source and package access are not provided by this repository.
 
-AI-Broker reviews seven evidence domains using an AI provider and returns PASS, FAIL, or ERROR. PASS at 99.99% confidence authorizes CI/CD to promote the reviewed digest; the Broker does not build or modify application code.
+AI-Broker reviews seven evidence domains and returns PASS, FAIL, or ERROR. PASS at 99.99% confidence authorizes CI/CD to promote the reviewed digest; the Broker does not build or modify application code.
 
 Never include credentials, tokens, personal data, sensitive evidence, or private broker source in public issues or other public communications.
 

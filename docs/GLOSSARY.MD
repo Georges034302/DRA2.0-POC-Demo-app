@@ -25,10 +25,10 @@
 | `result.json` | Broker response: `{outcome, exit_code, summary, findings[], policy_version, metrics}`. |
 | Secrets | Protected credentials (provider keys, tokens, passwords). Never commit or expose in evidence. |
 
-## Policy Outcomes
+## Broker Outcomes
 
-| Outcome | Exit Code | Pre-Deploy | Post-Deploy |
-|---------|-----------|-----------|------------|
-| PASS | 0 | Promote only at confidence >=99.99 | Verification passes |
-| FAIL | 10 | Block promotion | Block verification |
-| ERROR | 30 | Block promotion; review could not complete | Block verification |
+| Outcome | Exit Code | Action |
+|---------|-----------|--------|
+| PASS | 0 | CI/CD promotes only at confidence >=99.99 |
+| FAIL | 10 | Block promotion |
+| ERROR | 30 | Block promotion; review could not complete |

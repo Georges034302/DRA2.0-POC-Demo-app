@@ -57,15 +57,16 @@ The pre-commit gate is the first security gate: it checks lint, secret exposure,
 
 **Dispatch:** Manual only via GitHub Actions UI (no automatic runs on main).
 
-**Stages:**
+**Current POC stages:**
 1. Developer gate: pre-commit lint, secret scanning, and dependency audit; failure blocks the commit
 2. Test: DB/TASKS/SECURITY suites (`scripts/post-test.sh`) → `test_report.md`
 3. Build images, push to ACR (`scripts/build.sh`) → `build_report.md`
 4. Deploy to dev stage (`scripts/deploy.sh STAGE=dev`) → `deployment_report.md`
-5. Collect health evidence on dev stage (`scripts/post-deploy.sh STAGE=dev`) → `health_report.md`
-6. Generate security, environment, and availability evidence for the Broker review
-7. Broker review — evaluates seven reports (`scripts/review.sh`)
-8. Promote: same digest redeployed to prod stage (`scripts/deploy.sh STAGE=prod`) only on PASS at 99.99% confidence
+5. Collect health evidence on dev stage (`scripts/post-deploy.sh STAGE=dev`) → `results.md`
+6. Broker review — evaluates the reports required by the active POC policy (`scripts/review.sh`)
+7. CI/CD redeploys the same digest to the prod stage (`scripts/deploy.sh STAGE=prod`) only on Broker PASS at 99.99% confidence
+
+**Target evidence expansion:** Security, environment, availability, and normalized health reports are added to the required seven-report Broker bundle when their pipeline stages are implemented.
 
 **Outcomes:**
 - `PASS` (0): Promote dev digest to prod at 99.99% confidence

@@ -29,13 +29,13 @@ DRA 2.0 POC — Release Governance Demo
 
 ## Key Concepts
 
-**Release Governance:** Policy-driven automated release gates using evidence review.
+**Release Governance:** Automated release gates using evidence review and a 99.99% PASS threshold.
 
-**Broker:** External governance engine analyzing release evidence and returns PASS/FAIL/ERROR.
+**Broker:** External governance engine evaluating seven evidence domains and returning PASS, FAIL, or ERROR.
 
 **Immutable Digests:** Images reviewed by SHA256 digest; deployment uses exact reviewed digest (no rebuild).
 
-**Pre-Deployment Review:** Analyzes the evidence bundle after dev deployment and before production promotion.
+**Pre-Deployment Review:** Evaluates the evidence bundle after dev deployment and before production promotion.
 
 **Evidence Redaction:** Remove API keys, credentials, and PII before broker analysis.
 
@@ -51,6 +51,11 @@ tests/                # pre-commit/ (lint/secrets/audit) + post-commit/ (DB/TASK
 scripts/               # auth/env setup, post-test, build, deploy, post-deploy, review, cleanup
 .github/workflows/    # ci-cd.yml (single pipeline: test → build → deploy → review → promote)
 docs/                 # Documentation (you are here)
+docker-compose.yml    # Local three-container application stack
+.env.example          # Environment variable template
+.pre-commit-config.yaml # Pre-commit hook configuration
+README.MD             # Project overview
+LICENSE               # Proprietary license
 ```
 
 ## Important Notes

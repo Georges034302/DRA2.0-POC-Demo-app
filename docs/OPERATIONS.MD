@@ -2,9 +2,9 @@
 
 ## Deployment Workflow
 
-**Dev/Prod Staging:** Every release deploys to a dev-stage Azure Container App first; the Broker reviews the seven evidence reports from that release before deciding whether to promote the same digest to prod. Promotion requires PASS at 99.99% confidence. See [Development Guide](DEVELOPMENT.MD).
+**Dev/Prod Staging:** Every release deploys to a dev-stage Azure Container App first. The Broker evaluates the required evidence reports and decides whether promotion is authorized. CI/CD promotes the same digest to prod only on PASS at 99.99% confidence; FAIL or ERROR leaves production unchanged. See [Development Guide](DEVELOPMENT.MD).
 
-**Immutable Digests:** Images published with SHA256 digests; the Broker authorizes promotion at the 99.99% confidence threshold; the exact same digest is promoted to prod — no rebuild.
+**Immutable Digests:** Images published with SHA256 digests; the Broker decides promotion at the 99.99% confidence threshold; CI/CD promotes the exact same digest to prod — no rebuild.
 
 **Release Trigger:** Manual dispatch via GitHub Actions UI (no automatic runs on main).
 
@@ -16,7 +16,7 @@
 
 **CI Security Validation:** CI repeats independent security checks and produces release evidence for the security report and test report. These CI results remain authoritative for Broker review.
 
-**Evidence Redaction:** Remove API keys, tokens, passwords, database credentials, SSH keys, and personal data before broker invocation. Broker attempts automatic masking but manual pre-filtering is required.
+**Evidence Redaction:** Remove API keys, tokens, passwords, database credentials, SSH keys, and personal data before Broker invocation. Automatic masking is secondary and must not replace report pre-filtering.
 
 **Broker Image:** Pin to approved GHCR digest (SHA256); never use floating tags. GHCR token must have `read:packages` access only.
 
@@ -128,8 +128,9 @@ lsof -i :5001
 ```
 
 **Broker returns ERROR (exit 30):**
-- Verify evidence reports exist: `ls temp/reports/`
-- Check all seven reports are present, valid UTF-8 Markdown, and within the configured size limit
+- Verify reports exist in the GitHub Actions runner temporary storage
+- Check all required reports are present, valid UTF-8 Markdown, and within the configured size limit
+- Report names and score contracts are defined in [Broker Specification](./BROKER.MD)
 - Verify broker image digest exists and is accessible
 - Check API quotas in provider dashboards
 
