@@ -53,7 +53,147 @@ The Broker evaluates seven evidence domains:
 
 GitHub Actions creates these reports in temporary runner storage. `scripts/review.sh` supplies the bundle to the read-only Broker container.
 
-Each domain produces a score from `0.00` to `100.00`. Promotion confidence is the arithmetic mean of all seven scores:
+## Broker Evidence Report Formats
+
+All reports are UTF-8 Markdown and must use the following common fields:
+
+```markdown
+# <Domain> Report
+
+- Commit:
+- Stage: dev | prod
+- Generated at:
+- Status: PASS | FAIL | ERROR
+- Score: 0.00–100.00
+```
+
+Status records evidence collection; the Broker determines the final promotion outcome.
+
+### Test Report
+
+```markdown
+# Test Report
+
+- Commit:
+- Stage:
+- Generated at:
+- Status:
+- Suites: DB | TASKS | SECURITY
+- Total:
+- Passed:
+- Failed:
+- Errors:
+- Skipped:
+- Score:
+```
+
+### Build Report
+
+```markdown
+# Build Report
+
+- Commit:
+- Stage:
+- Generated at:
+- Status:
+- Frontend digest:
+- Backend digest:
+- Database digest:
+- Build failures:
+- Score:
+```
+
+### Deployment Report
+
+```markdown
+# Deployment Report
+
+- Commit:
+- Stage:
+- Generated at:
+- Status:
+- Revision:
+- Provisioning status:
+- Frontend digest:
+- Backend digest:
+- Database digest:
+- Deployment URL:
+- Score:
+```
+
+### Security Report
+
+```markdown
+# Security Report
+
+- Commit:
+- Stage:
+- Generated at:
+- Status:
+- Critical findings:
+- High findings:
+- Medium findings:
+- Low findings:
+- Informational findings:
+- Score:
+```
+
+### Environment Report
+
+```markdown
+# Environment Report
+
+- Commit:
+- Stage:
+- Generated at:
+- Status:
+- Runtime:
+- Platform:
+- OS:
+- Container status:
+- Infrastructure checks:
+- Score:
+```
+
+### Availability Report
+
+```markdown
+# Availability Report
+
+- Commit:
+- Stage:
+- Generated at:
+- Status:
+- Endpoint:
+- Reachable:
+- Latency:
+- Error rate:
+- Resilience checks:
+- Score:
+```
+
+### Health Report
+
+```markdown
+# Health Report
+
+- Commit:
+- Stage:
+- Generated at:
+- Status:
+- Frontend:
+- Backend:
+- Database:
+- Dependency status:
+- Log checks:
+- Score:
+```
+
+## Broker Policy
+
+All reports must be present, UTF-8 Markdown, named as specified, and within the configured size limit. Invalid or missing evidence returns ERROR (exit 30) without analysis.
+
+Each report is reviewed independently. Report scores use `0.00–100.00`, where `100.00` means no blocking finding and `0.00` means a blocking failure or invalid evidence.
 
 ```text
 Promotion confidence =
@@ -61,67 +201,27 @@ Promotion confidence =
 + Environment + Availability + Health) / 7
 ```
 
-## Exit Codes & Outcomes
+Finding severity is independent of the report score:
 
-AI-Broker returns exit codes that represent policy decisions:
+| Severity | Policy result |
+|----------|---------------|
+| CRITICAL | FAIL (exit 10) |
+| HIGH | FAIL (exit 10) |
+| MEDIUM | FAIL (exit 10) |
+| LOW | No blocking finding |
+| INFO | No blocking finding |
 
-| Code | Outcome | Meaning | Action |
-|------|---------|---------|--------|
-| `0` | `PASS` | Findings comply with policy | Proceed to next stage |
-| `10` | `FAIL` | Findings violate policy | Block release / Fail verification |
-| `30` | `ERROR` | Scan incomplete or invalid | Block release / Fail verification |
+PASS requires all required evidence to validate, no CRITICAL/HIGH/MEDIUM finding, and confidence >= `99.99`.
 
-Only PASS can authorize promotion. FAIL and ERROR both leave production unchanged.
+| Exit code | Broker response | Promotion |
+|-----------|-----------------|------------|
+| `0` | PASS | Promote when confidence >= `99.99` |
+| `10` | FAIL | Block |
+| `30` | ERROR | Block |
 
-## Policy Evaluation
+FAIL is returned for a blocking finding or a confidence result below `99.99`. ERROR is returned when evidence is missing or invalid, or analysis cannot complete.
 
-### Pre-Deployment Policy (Default)
-
-```
-Finding Severity  →  Decision
-─────────────────────────────
-CRITICAL          →  FAIL (exit 10)
-HIGH              →  FAIL (exit 10)
-MEDIUM            →  FAIL (exit 10)
-LOW               →  PASS (exit 0)
-INFO              →  PASS (exit 0)
-```
-
-**Confidence threshold:** PASS requires the combined promotion confidence to be greater than or equal to `99.99%`, with no CRITICAL, HIGH, or MEDIUM finding blocking the release.
-
-FAIL is returned below `99.99%` or when a blocking finding exists. ERROR is returned when evidence validation or analysis cannot complete.
-
-The Broker must include each review score in `metrics.review_scores` and the combined value in `metrics.confidence_percent`. It must not return PASS unless `confidence_percent >= 99.99`.
-
-## Input Validation
-
-Broker validates the JSON request, relative evidence paths, UTF-8 encoding, and evidence size before analysis. Invalid input returns ERROR (exit 30) without analysis.
-
-## Analysis Process
-
-```
-1. Input Validation
-   └─ Check JSON, paths, encoding, sizes
-   └─ If invalid → return ERROR (exit 30)
-
-2. Redaction (Best-Effort)
-   └─ Scan for and mask: API keys, tokens, passwords, PII
-
-3. Model Analysis
-   └─ Send redacted evidence to Gemini or Groq
-   └─ Generate findings and recommendations
-
-4. Policy Mapping
-   └─ Evaluate findings against policy
-   └─ Determine exit code
-
-5. Return Result
-   └─ JSON: outcome, summary, findings, policy version, metrics
-```
-
-Pre-filter credentials and personal or proprietary data before submission. Automatic redaction is best-effort and must not be relied upon.
-
-## Result Format
+## Broker Result Format
 
 Broker returns JSON with complete analysis:
 
@@ -141,7 +241,7 @@ Broker returns JSON with complete analysis:
   ],
   "policy_version": "1.0.0",
   "metrics": {
-    "evidence_items_analyzed": 5,
+    "evidence_items_analyzed": 7,
     "scan_duration_ms": 2345,
     "model_used": "gemini-2.0-flash|groq-large",
     "review_scores": {
@@ -194,20 +294,6 @@ flowchart LR
 ```
 
 `scripts/review.sh` runs after the dev-stage deployment and health check. Broker review always uses `pre_deploy` mode.
-
-## Limitations
-
-**What Broker Does NOT Do:**
-- Build, compile, or execute code
-- Deploy or modify the running application
-- Roll back deployments
-- Provide continuous monitoring
-- Replace security audits or penetration testing
-- Guarantee finding accuracy
-
-**What Findings Are:** Model-generated, evidence-based recommendations. They are not verified vulnerabilities and do not trigger human approval in this pipeline.
-
----
 
 **See Also:** [Architecture](ARCHITECTURE.MD) | [Operations](OPERATIONS.MD) | [Getting Started](USAGE.MD)
 
