@@ -63,11 +63,8 @@ All reports are UTF-8 Markdown and must use the following common fields:
 - Commit:
 - Stage: dev | prod
 - Generated at:
-- Status: PASS | FAIL | ERROR
 - Score: 0.00–100.00
 ```
-
-Status records evidence collection; the Broker determines the final promotion outcome.
 
 ### Test Report
 
@@ -77,7 +74,6 @@ Status records evidence collection; the Broker determines the final promotion ou
 - Commit:
 - Stage:
 - Generated at:
-- Status:
 - Suites: DB | TASKS | SECURITY
 - Total:
 - Passed:
@@ -95,7 +91,6 @@ Status records evidence collection; the Broker determines the final promotion ou
 - Commit:
 - Stage:
 - Generated at:
-- Status:
 - Frontend digest:
 - Backend digest:
 - Database digest:
@@ -111,7 +106,6 @@ Status records evidence collection; the Broker determines the final promotion ou
 - Commit:
 - Stage:
 - Generated at:
-- Status:
 - Revision:
 - Provisioning status:
 - Frontend digest:
@@ -129,11 +123,10 @@ Status records evidence collection; the Broker determines the final promotion ou
 - Commit:
 - Stage:
 - Generated at:
-- Status:
 - Critical findings:
 - High findings:
 - Medium findings:
-- Low findings:
+- Warning findings:
 - Informational findings:
 - Score:
 ```
@@ -146,7 +139,6 @@ Status records evidence collection; the Broker determines the final promotion ou
 - Commit:
 - Stage:
 - Generated at:
-- Status:
 - Runtime:
 - Platform:
 - OS:
@@ -163,7 +155,6 @@ Status records evidence collection; the Broker determines the final promotion ou
 - Commit:
 - Stage:
 - Generated at:
-- Status:
 - Endpoint:
 - Reachable:
 - Latency:
@@ -180,7 +171,6 @@ Status records evidence collection; the Broker determines the final promotion ou
 - Commit:
 - Stage:
 - Generated at:
-- Status:
 - Frontend:
 - Backend:
 - Database:
@@ -189,37 +179,29 @@ Status records evidence collection; the Broker determines the final promotion ou
 - Score:
 ```
 
-## Broker Policy
+## Broker Score Calculation Matrix
 
-All reports must be present, UTF-8 Markdown, named as specified, and within the configured size limit. Invalid or missing evidence returns ERROR (exit 30) without analysis.
+Each report produces a score from `0.00` to `100.00`:
 
-Each report is reviewed independently. Report scores use `0.00–100.00`, where `100.00` means no blocking finding and `0.00` means a blocking failure or invalid evidence.
+| Domain | Required evidence | Report score |
+|--------|-------------------|--------------|
+| Tests | Total, passed, failed, errors, skipped | `(Passed / Total) x 100`, excluding skipped tests |
+| Build | Required image digests and build failures | `100.00` when every required image builds; `0.00` on any build failure or missing digest |
+| Deployment | Stage, revision, provisioning status, digests | `100.00` when deployment succeeds and every digest matches; `0.00` otherwise |
+| Security | CRITICAL, HIGH, MEDIUM, WARNING, INFO findings | `100.00 - (2.00 x WARNING count) - (1.00 x INFO count)`; CRITICAL, HIGH, or MEDIUM sets score to `0.00` |
+| Environment | Runtime, platform, OS, containers, infrastructure checks | `(Passed required checks / Total required checks) x 100` |
+| Availability | Endpoint reachability, latency, error rate, resilience checks | `(Successful required probes / Total required probes) x 100` |
+| Health | Frontend, backend, database, dependencies, log checks | `(Healthy required components / Total required components) x 100` |
+
+## Broker Confidence Formula
+
+The final confidence is the arithmetic mean of the seven report scores, rounded to two decimal places:
 
 ```text
-Promotion confidence =
-(Tests + Build + Deployment + Security
-+ Environment + Availability + Health) / 7
+Confidence =
+(Test score + Build score + Deployment score + Security score
++ Environment score + Availability score + Health score) / 7
 ```
-
-Finding severity is independent of the report score:
-
-| Severity | Policy result |
-|----------|---------------|
-| CRITICAL | FAIL (exit 10) |
-| HIGH | FAIL (exit 10) |
-| MEDIUM | FAIL (exit 10) |
-| LOW | No blocking finding |
-| INFO | No blocking finding |
-
-PASS requires all required evidence to validate, no CRITICAL/HIGH/MEDIUM finding, and confidence >= `99.99`.
-
-| Exit code | Broker response | Promotion |
-|-----------|-----------------|------------|
-| `0` | PASS | Promote when confidence >= `99.99` |
-| `10` | FAIL | Block |
-| `30` | ERROR | Block |
-
-FAIL is returned for a blocking finding or a confidence result below `99.99`. ERROR is returned when evidence is missing or invalid, or analysis cannot complete.
 
 ## Broker Result Format
 
@@ -232,7 +214,7 @@ Broker returns JSON with complete analysis:
   "summary": "Human-readable summary of key findings",
   "findings": [
     {
-      "severity": "CRITICAL|HIGH|MEDIUM|LOW|INFO",
+      "severity": "CRITICAL|HIGH|MEDIUM|WARNING|INFO",
       "category": "Security|Compliance|Performance|Quality",
       "title": "Finding title",
       "description": "Detailed explanation",
