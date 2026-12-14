@@ -12,7 +12,7 @@ DRA 2.0 POC — Release Governance Demo
 | [Development Guide](DEVELOPMENT.MD) | Implementation phases, success criteria |
 | [Architecture](ARCHITECTURE.MD) | System design, broker flow, exit codes |
 | [Operations](OPERATIONS.MD) | Setup, deployment, troubleshooting |
-| [Broker Spec](BROKER.MD) | Policy evaluation, review modes, results |
+| [Broker Spec](BROKER.MD) | Evidence reports, scoring, policy, and results |
 | [Glossary](GLOSSARY.MD) | Terminology reference |
 
 ## Common Tasks
@@ -29,15 +29,13 @@ DRA 2.0 POC — Release Governance Demo
 
 ## Key Concepts
 
-**Release Governance:** Policy-driven release gates using evidence review and human approval.
+**Release Governance:** Policy-driven automated release gates using evidence review.
 
-**Broker:** External policy engine analyzing code and deployment evidence, returns PASS/FAIL/APPROVAL_REQUIRED/ERROR.
+**Broker:** External governance engine analyzing release evidence and returns PASS/FAIL/ERROR.
 
 **Immutable Digests:** Images reviewed by SHA256 digest; deployment uses exact reviewed digest (no rebuild).
 
-**Pre-Deployment Review:** Analyzes changes before release; can block, require approval, or pass.
-
-**Post-Deployment Verification:** Analyzes deployed state; cannot automatically rollback.
+**Pre-Deployment Review:** Analyzes the evidence bundle after dev deployment and before production promotion.
 
 **Evidence Redaction:** Remove API keys, credentials, and PII before broker analysis.
 

@@ -1,23 +1,22 @@
 # DRA 2.0 — Release Governance with AI Policy Engine
 
-Demonstrates policy-driven release gates using AI evidence analysis and human approval.
+Demonstrates policy-driven release gates using AI evidence analysis.
 
 **Status:** Proprietary POC. Prior written permission required.
 
 ## Overview
 
 **What It Proves:**
-- AI policy engine (Broker) reviews evidence from code builds
-- Evidence-based decisions block, require approval, or pass releases
-- Human reviewers approve when policy requires it
+- AI policy engine (Broker) reviews seven evidence domains
+- Evidence-based decisions pass or block releases
+- PASS requires 99.99% confidence
 - Deployed code matches exactly what was reviewed (by digest)
-- Post-deployment verification enforces stricter policy
 
 **Key Principles:**
 - Immutable deployments by SHA256 digest
 - Evidence-driven decisions (no guessing)
 - Fail closed (errors block, never authorize)
-- Human approval gates for approval-required findings
+- No human approval gate
 
 ## AI Policy Engine Workflow
 
@@ -26,23 +25,19 @@ flowchart LR
     A["Test & Build"] 
     B["Deploy<br/>Dev Stage"]
     C["AI Broker<br/>Analyze Reports"]
-    D{{"Decision<br/>PASS/FAIL/APPROVE"}}
-    E["Approval<br/>Human Review"]
+    D{{"Decision<br/>PASS/FAIL/ERROR"}}
     F["Promote<br/>Same Digest → Prod"]
     
     A -->|Reports| B
     B -->|Reports| C
     C -->|Result| D
-    D -->|PASS| F
-    D -->|APPROVE| E
-    E -->|Approved| F
-    D -->|FAIL| X["Reject"]
+    D -->|"PASS >=99.99%"| F
+    D -->|"FAIL / ERROR"| X["Reject"]
     
     style A fill:#4A90E2,stroke:#000,stroke-width:2px,color:#fff,font-size:14px
     style B fill:#16A085,stroke:#000,stroke-width:2px,color:#fff,font-size:14px
     style C fill:#E74C3C,stroke:#000,stroke-width:2px,color:#fff,font-size:14px
     style D fill:#F39C12,stroke:#000,stroke-width:2px,color:#fff,font-size:14px
-    style E fill:#F39C12,stroke:#000,stroke-width:2px,color:#fff,font-size:14px
     style F fill:#27AE60,stroke:#000,stroke-width:2px,color:#fff,font-size:14px
     style X fill:#C0392B,stroke:#000,stroke-width:2px,color:#fff,font-size:14px
 ```
@@ -57,14 +52,15 @@ graph LR
     BUILD["🔨 Build<br/>Push to ACR"]
     DEPLOY["🚀 Deploy<br/>Dev Stage"]
     BROKER["🤖 AI Broker<br/>Policy Analysis"]
-    GATE["🔐 Approval<br/>Gate"]
+    GATE["🎯 Promotion<br/>Gate"]
     
     UI -->|Access| APP
     TEST --> BUILD --> DEPLOY
     DEPLOY -.->|deploys| APP
     DEPLOY -->|Reports| BROKER
-    BROKER -->|Decision| GATE
-    GATE -->|Promote| APP
+    BROKER -->|"PASS >=99.99%"| GATE
+    GATE -->|"Same digest"| APP
+    BROKER -.->|"FAIL / ERROR"| APP
     
     style UI fill:#4A90E2,stroke:#000,stroke-width:2px,color:#fff,font-size:12px
     style APP fill:#7B68EE,stroke:#000,stroke-width:2px,color:#fff,font-size:12px
@@ -98,8 +94,8 @@ open http://localhost:8080
 | **App** | Minimal (tasks only) | Focus on governance, not features |
 | **Deployment** | By digest (SHA256) | Ensures exact reviewed code runs |
 | **Policy** | AI-based | Demonstrates automated governance |
-| **Human Gate** | For approval findings | Humans control medium-severity releases |
-| **Dev/Prod Staging** | Deploy to dev, promote on approval | Broker never blocks the dev deploy, only prod promotion |
+| **Human Gate** | None | Broker controls promotion automatically |
+| **Dev/Prod Staging** | Deploy to dev, promote on PASS >=99.99% | Broker never blocks the dev deploy, only prod promotion |
 | **Scope** | POC only | Not production-ready; demonstrates concept |
 
 ## Documentation

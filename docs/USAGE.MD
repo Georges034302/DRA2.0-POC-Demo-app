@@ -62,12 +62,13 @@ The pre-commit gate is the first security gate: it checks lint, secret exposure,
 2. Test: DB/TASKS/SECURITY suites (`scripts/post-test.sh`) → `test_report.md`
 3. Build images, push to ACR (`scripts/build.sh`) → `build_report.md`
 4. Deploy to dev stage (`scripts/deploy.sh STAGE=dev`) → `deployment_report.md`
-5. Post-deploy health check on dev stage (`scripts/post-deploy.sh STAGE=dev`) → `results.md`
-6. Broker review — reads the required evidence bundle (`scripts/review.sh`)
-7. Promote: same digest redeployed to prod stage (`scripts/deploy.sh STAGE=prod`) on PASS
+5. Collect health evidence on dev stage (`scripts/post-deploy.sh STAGE=dev`) → `health_report.md`
+6. Generate security, environment, and availability evidence for the Broker review
+7. Broker review — evaluates seven reports (`scripts/review.sh`)
+8. Promote: same digest redeployed to prod stage (`scripts/deploy.sh STAGE=prod`) only on PASS at 99.99% confidence
 
 **Outcomes:**
-- `PASS` (0): Promote dev digest to prod
+- `PASS` (0): Promote dev digest to prod at 99.99% confidence
 - `FAIL` (10): Reject; prod untouched
 - `ERROR` (30): Reject; prod untouched
 

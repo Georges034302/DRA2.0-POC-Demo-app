@@ -2,9 +2,9 @@
 
 ## Deployment Workflow
 
-**Dev/Prod Staging:** Every release deploys to a dev-stage Azure Container App first; the Broker reviews test/build/deploy/health reports from that dev deployment before deciding whether to promote the same digest to prod. See [Development Guide](DEVELOPMENT.MD).
+**Dev/Prod Staging:** Every release deploys to a dev-stage Azure Container App first; the Broker reviews the seven evidence reports from that release before deciding whether to promote the same digest to prod. Promotion requires PASS at 99.99% confidence. See [Development Guide](DEVELOPMENT.MD).
 
-**Immutable Digests:** Images published with SHA256 digests; broker approves the digest (not code); the exact same digest is promoted to prod — no rebuild.
+**Immutable Digests:** Images published with SHA256 digests; the Broker authorizes promotion at the 99.99% confidence threshold; the exact same digest is promoted to prod — no rebuild.
 
 **Release Trigger:** Manual dispatch via GitHub Actions UI (no automatic runs on main).
 
@@ -129,7 +129,7 @@ lsof -i :5001
 
 **Broker returns ERROR (exit 30):**
 - Verify evidence reports exist: `ls temp/reports/`
-- Check all 4 reports (`test_report.md`, `build_report.md`, `deployment_report.md`, `results.md`) are present and under 120 KiB
+- Check all seven reports are present, valid UTF-8 Markdown, and within the configured size limit
 - Verify broker image digest exists and is accessible
 - Check API quotas in provider dashboards
 
