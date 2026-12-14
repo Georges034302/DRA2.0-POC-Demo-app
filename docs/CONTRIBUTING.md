@@ -12,4 +12,4 @@ AI-Broker reviews selected evidence using Gemini or Groq and returns policy outc
 
 Never include credentials, tokens, personal data, sensitive evidence, or private broker source in public issues or other public communications.
 
-[Documentation index](index.MD)
+[Documentation index](INDEX.MD)

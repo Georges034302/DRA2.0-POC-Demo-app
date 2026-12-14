@@ -76,4 +76,4 @@ pre-commit run --all-files
 - Broker is external; does not build, deploy, rollback, or monitor
 - Results are findings, not verified vulnerabilities
 
-[Docs Index](index.MD)
+[Docs Index](INDEX.MD)

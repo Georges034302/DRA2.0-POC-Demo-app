@@ -5,7 +5,7 @@
 This POC demonstrates an evidence-driven release governance engine. The AI-Broker is the sole authority on promotion.
 
 - The pipeline collects test, build, deployment, and environment/health evidence.
-- The Broker evaluates that evidence against its release policy. Its 99.99% confidence gate and decision rules are defined in [AI-Broker Reference](./broker.md).
+- The Broker evaluates that evidence against its release policy. Its 99.99% confidence gate and decision rules are defined in [AI-Broker Reference](./BROKER.MD).
 - A Broker PASS promotes the exact SHA256 image digest already deployed to dev; no rebuild occurs.
 - Any other result blocks promotion and leaves production on its current digest.
 - Promotion is fully automated; the development flow does not use a human approval gate.
@@ -21,7 +21,7 @@ This POC demonstrates an evidence-driven release governance engine. The AI-Broke
 | 3 | AI-Broker review & promotion | <ul><li>`review.sh` sends all 4 reports to the Broker</li><li>The Broker alone decides promotion</li><li>A PASS under the Broker policy promotes the same digest to prod via `deploy.sh STAGE=prod`</li><li>Every other outcome blocks promotion</li></ul> |
 | 4 | Live Azure rollout | <ul><li>Exercise the full pipeline end-to-end against live Azure infrastructure</li><li>Verify one promoted run and one blocked run</li><li>Complete tests, lint/security checks, documentation, and demo rehearsal</li></ul> |
 
-> For the technology stack and full repository layout, see [System Components](./architecture.md#system-components) and [Repository Structure in architecture.md](./architecture.md#repository-structure).
+> For the technology stack and full repository layout, see [System Components](./ARCHITECTURE.MD#system-components) and [Repository Structure in ARCHITECTURE.MD](./ARCHITECTURE.MD#repository-structure).
 
 ## Success Criteria
 
@@ -44,8 +44,8 @@ This POC demonstrates an evidence-driven release governance engine. The AI-Broke
 ### Phase 3
 - [ ] GHCR and AI provider secrets/vars configured in GitHub
 - [ ] `review.sh` sends all 4 reports to the real AI-Broker container
-  - see [AI-Broker Reference](./broker.md) for the evidence/request schema
-- [ ] Broker applies the 99.99% confidence and finding policy defined in [broker.md](./broker.md)
+  - see [AI-Broker Reference](./BROKER.MD) for the evidence/request schema
+- [ ] Broker applies the 99.99% confidence and finding policy defined in [BROKER.MD](./BROKER.MD)
 - [ ] Broker alone decides promotion; no human approval step
 - [ ] Only `PASS` promotes the same digest to prod (`deploy.sh STAGE=prod`)
 - [ ] Any other outcome blocks promotion, prod untouched
@@ -61,8 +61,8 @@ This POC demonstrates an evidence-driven release governance engine. The AI-Broke
 
 ## References
 
-- [Architecture & System Diagrams](./architecture.md)
-- [Broker Specification](./broker.md)
-- [Operations Guide](./operations.md)
+- [Architecture & System Diagrams](./ARCHITECTURE.MD)
+- [Broker Specification](./BROKER.MD)
+- [Operations Guide](./OPERATIONS.MD)
 - [Quick Start](./USAGE.MD)
-- [Glossary](./glossary.md)
+- [Glossary](./GLOSSARY.MD)

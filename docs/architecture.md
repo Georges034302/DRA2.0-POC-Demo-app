@@ -109,7 +109,7 @@ Evidence is four Markdown reports produced by the pipeline and written to `temp/
 | `temp/reports/deployment_report.md` | [scripts/deploy.sh](../scripts/deploy.sh) `STAGE=dev` | Per-service app name, image digest, FQDN for the dev deployment |
 | `temp/reports/results.md` | [scripts/post-deploy.sh](../scripts/post-deploy.sh) `STAGE=dev` | Per-service revision/provisioning status, log line counts, frontend `/health` result |
 
-**Format**: Plain Markdown, UTF-8, capped at 120 KiB per report before being sent to the Broker (see [AI-Broker Reference](./broker.md#input-validation))
+**Format**: Plain Markdown, UTF-8, capped at 120 KiB per report before being sent to the Broker (see [AI-Broker Reference](./BROKER.MD#input-validation))
 
 ## Policy Decision Flow
 
@@ -235,14 +235,14 @@ DRA2.0-POC-Demo-app/
 │       ├── test_tasks.py           # Backend API functional tests
 │       └── test_security.py        # Auth/token security tests (both services)
 ├── docs/
-│   ├── architecture.md            # This file: system, repo, and governance architecture
+│   ├── ARCHITECTURE.MD            # This file: system, repo, and governance architecture
 │   ├── CONTRIBUTING.md            # Contribution policy (closed to external contributions)
-│   ├── DEVELOPMENT.md             # Local development guide
-│   ├── broker.md                  # AI-Broker reference (policy engine, decisions)
-│   ├── operations.md              # Deployment and operations workflow
+│   ├── DEVELOPMENT.MD             # Local development guide
+│   ├── BROKER.MD                  # AI-Broker reference (policy engine, decisions)
+│   ├── OPERATIONS.MD              # Deployment and operations workflow
 │   ├── USAGE.MD                   # Quick start instructions
-│   ├── glossary.md                # Term definitions
-│   └── index.MD                   # Documentation index
+│   ├── GLOSSARY.MD                # Term definitions
+│   └── INDEX.MD                   # Documentation index
 ├── scripts/
 │   ├── auth-setup.sh               # One-time: Azure OIDC app reg + federated credential + gh variables
 │   ├── env-setup.sh                # Provisions RG, ACR, Container Apps env, Log Analytics workspace

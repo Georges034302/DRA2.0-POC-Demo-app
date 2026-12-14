@@ -21,7 +21,7 @@ Analyzes code changes and build evidence **before deployment**.
 | Aspect | Details |
 |--------|---------|
 | **Trigger** | After the dev-stage deployment and health check complete |
-| **Evidence** | `test_report.md`, `build_report.md`, `deployment_report.md`, `results.md` (see [DEVELOPMENT.md](./DEVELOPMENT.md#evidence-collection)) |
+| **Evidence** | `test_report.md`, `build_report.md`, `deployment_report.md`, `results.md` (see [DEVELOPMENT.MD](./DEVELOPMENT.MD#evidence-collection)) |
 | **Policy** | CRITICAL/HIGH/MEDIUM → FAIL; LOW/INFO → PASS |
 | **Gate** | PASS allows promotion; FAIL or ERROR blocks promotion |
 | **Duration** | Completes before the promote-to-prod decision |
@@ -210,6 +210,6 @@ On PASS: `scripts/deploy.sh STAGE=prod` promotes the same digest
 
 ---
 
-**See Also:** [Architecture](architecture.md) | [Operations](operations.md) | [Getting Started](USAGE.MD)
+**See Also:** [Architecture](ARCHITECTURE.MD) | [Operations](OPERATIONS.MD) | [Getting Started](USAGE.MD)
 
-[Documentation Index](index.MD)
+[Documentation Index](INDEX.MD)

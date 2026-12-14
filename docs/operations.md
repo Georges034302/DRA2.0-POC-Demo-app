@@ -2,7 +2,7 @@
 
 ## Deployment Workflow
 
-**Dev/Prod Staging:** Every release deploys to a dev-stage Azure Container App first; the Broker reviews test/build/deploy/health reports from that dev deployment before deciding whether to promote the same digest to prod. See [Development Guide](DEVELOPMENT.md).
+**Dev/Prod Staging:** Every release deploys to a dev-stage Azure Container App first; the Broker reviews test/build/deploy/health reports from that dev deployment before deciding whether to promote the same digest to prod. See [Development Guide](DEVELOPMENT.MD).
 
 **Immutable Digests:** Images published with SHA256 digests; broker approves the digest (not code); the exact same digest is promoted to prod — no rebuild.
 
@@ -149,4 +149,4 @@ volumes:
 
 ## References
 
-[Architecture](./architecture.md) | [Broker Spec](./broker.md) | [Quick Start](./USAGE.md) | [Index](./index.MD)
+[Architecture](./ARCHITECTURE.MD) | [Broker Spec](./BROKER.MD) | [Quick Start](./USAGE.MD) | [Index](./INDEX.MD)

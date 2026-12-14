@@ -9,23 +9,23 @@ DRA 2.0 POC — Release Governance Demo
 | Document | Purpose |
 |----------|---------|
 | [Quick Start](USAGE.MD) | Local setup, testing, CI/CD workflow |
-| [Development Guide](DEVELOPMENT.md) | Implementation phases, success criteria |
-| [Architecture](architecture.md) | System design, broker flow, exit codes |
-| [Operations](operations.md) | Setup, deployment, troubleshooting |
-| [Broker Spec](broker.md) | Policy evaluation, review modes, results |
-| [Glossary](glossary.md) | Terminology reference |
+| [Development Guide](DEVELOPMENT.MD) | Implementation phases, success criteria |
+| [Architecture](ARCHITECTURE.MD) | System design, broker flow, exit codes |
+| [Operations](OPERATIONS.MD) | Setup, deployment, troubleshooting |
+| [Broker Spec](BROKER.MD) | Policy evaluation, review modes, results |
+| [Glossary](GLOSSARY.MD) | Terminology reference |
 
 ## Common Tasks
 
 **Get running:** [Quick Start > Local Setup](USAGE.MD#local-setup)
 
-**Understand the system:** [Architecture](architecture.md) | [Broker Spec](broker.md)
+**Understand the system:** [Architecture](ARCHITECTURE.MD) | [Broker Spec](BROKER.MD)
 
-**Deploy:** [Operations > Setup & Prerequisites](operations.md#setup--prerequisites)
+**Deploy:** [Operations > Setup & Prerequisites](OPERATIONS.MD#setup--prerequisites)
 
-**Troubleshoot:** [Operations > Troubleshooting](operations.md#troubleshooting)
+**Troubleshoot:** [Operations > Troubleshooting](OPERATIONS.MD#troubleshooting)
 
-**Find a term:** [Glossary](glossary.md)
+**Find a term:** [GLOSSARY.MD](GLOSSARY.MD)
 
 ## Key Concepts
 
@@ -41,7 +41,7 @@ DRA 2.0 POC — Release Governance Demo
 
 **Evidence Redaction:** Remove API keys, credentials, and PII before broker analysis.
 
-**Dev/Prod Staging:** Every release deploys to dev first; the Broker reviews it before deciding whether to promote the same digest to prod. See [Development Guide](DEVELOPMENT.md).
+**Dev/Prod Staging:** Every release deploys to dev first; the Broker reviews it before deciding whether to promote the same digest to prod. See [Development Guide](DEVELOPMENT.MD).
 
 ## Repository Structure
 
