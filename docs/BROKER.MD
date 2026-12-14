@@ -175,17 +175,25 @@ API keys, passwords, database credentials, private keys, personal data, propriet
 
 ## Workflow Integration
 
-Invoked by: **ci-cd.yml** workflow  
-Script: **scripts/review.sh**  
-Triggered: After the dev-stage deploy and health check complete  
-Mode: Always `pre_deploy` (see [Review Method](#review-method))
-On PASS: `scripts/deploy.sh STAGE=prod` promotes the same digest
+```mermaid
+flowchart LR
+    A["CI/CD<br/>ci-cd.yml"] --> B["Dev Deploy<br/>Health Check"]
+    B --> C["Broker Invocation<br/>scripts/review.sh"]
+    C --> D["Seven Evidence Reviews"]
+    D --> E{"Broker Review<br/>Confidence >= 99.99%"}
+    E -->|"PASS"| F["Promote<br/>scripts/deploy.sh STAGE=prod"]
+    E -->|"FAIL / ERROR"| G["Do Not Promote<br/>Production Unchanged"]
 
-### Configuration
+    style A fill:#4A90E2,stroke:#000,stroke-width:2px,color:#fff
+    style B fill:#16A085,stroke:#000,stroke-width:2px,color:#fff
+    style C fill:#9B59B6,stroke:#000,stroke-width:2px,color:#fff
+    style D fill:#9B59B6,stroke:#000,stroke-width:2px,color:#fff
+    style E fill:#34495E,stroke:#000,stroke-width:2px,color:#fff
+    style F fill:#27AE60,stroke:#000,stroke-width:2px,color:#fff
+    style G fill:#E74C3C,stroke:#000,stroke-width:2px,color:#fff
+```
 
-- Broker image pinned to approved GHCR digest
-- Provider keys (Gemini, Groq) in protected CI secrets
-- Evidence reports pre-filtered before submission (plain Markdown, no secrets by construction)
+`scripts/review.sh` runs after the dev-stage deployment and health check. Broker review always uses `pre_deploy` mode.
 
 ## Limitations
 
