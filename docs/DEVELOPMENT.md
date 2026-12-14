@@ -2,12 +2,21 @@
 
 ## Project Focus
 
-This POC demonstrates a broker-based policy engine controlling deployments through:
+This POC demonstrates an evidence-driven release governance engine. The AI-Broker is the sole authority on promotion.
+
 - Evidence collection from CI/CD pipelines
-- Policy-based review decisions
-- Human approval gates
-- Immutable deployments (reviewed image digests only)
-- Post-deployment verification with stricter policies
+  - Test results (`test_report.md`)
+  - Build results (`build_report.md`)
+  - Deployment results (`deployment_report.md`)
+  - Environment/health checks (`results.md`)
+- AI-Broker review of evidence
+  - Policy-driven review: Broker's context prompt evaluates the collected evidence against defined rules
+  - Calculation matrix: Broker scores findings (severity × category) into a confidence/risk score
+  - Decision matrix (gatekeeper): Broker only authorizes promotion when its calculated confidence is ≥99.99% that no CRITICAL/HIGH/MEDIUM finding exists
+- Promotion
+  - Fully automated: a Broker PASS triggers `deploy.sh STAGE=prod` in the same CI/CD run — no manual trigger
+  - Promotes the exact image digest (SHA256) already deployed to dev and reviewed — never a new build
+  - Anything other than a confident PASS blocks promotion — prod stays on its current digest
 
 **Application is intentionally minimal** — focus is on the governance pipeline, not features.
 

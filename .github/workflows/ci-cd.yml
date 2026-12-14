@@ -144,24 +144,12 @@ jobs:
           name: broker-review
           path: ${{ runner.temp }}/broker-results/
           if-no-files-found: warn
-      - name: Block all non-approved outcomes
-        if: steps.broker.outputs.decision != 'PASS' && steps.broker.outputs.decision != 'APPROVAL_REQUIRED'
+      - name: Block all non-PASS outcomes
+        if: steps.broker.outputs.decision != 'PASS'
         run: exit 1
-  approval:
-    needs: review
-    if: needs.review.outputs.decision == 'APPROVAL_REQUIRED'
-    runs-on: ubuntu-latest
-    environment:
-      name: ${{ vars.APPROVAL_ENVIRONMENT || 'dra-approval' }}
-    steps:
-      - name: Check approval gate is explicitly enabled
-        env:
-          APPROVAL_GATE_ENABLED: ${{ vars.APPROVAL_GATE_ENABLED }}
-        run: |
-          test "$APPROVAL_GATE_ENABLED" = true || { echo 'Human approval is not enabled' >&2; exit 1; }
   promote:
-    needs: [build, review, approval]
-    if: ${{ always() && needs.review.result == 'success' && (needs.review.outputs.decision == 'PASS' || (needs.review.outputs.decision == 'APPROVAL_REQUIRED' && needs.approval.result == 'success')) }}
+    needs: [build, review]
+    if: ${{ needs.review.result == 'success' && needs.review.outputs.decision == 'PASS' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -192,7 +180,7 @@ jobs:
           path: temp/reports/deployment_report.md
           if-no-files-found: error
   verify-promotion-job:
-    needs: [review, approval, promote]
+    needs: [review, promote]
     if: always()
     runs-on: ubuntu-latest
     steps:
