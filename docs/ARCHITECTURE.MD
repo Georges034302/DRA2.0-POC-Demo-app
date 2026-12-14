@@ -236,7 +236,7 @@ DRA2.0-POC-Demo-app/
 │       └── test_security.py        # Auth/token security tests (both services)
 ├── docs/
 │   ├── ARCHITECTURE.MD            # This file: system, repo, and governance architecture
-│   ├── CONTRIBUTING.md            # Contribution policy (closed to external contributions)
+│   ├── CONTRIBUTING.MD            # Contribution policy (closed to external contributions)
 │   ├── DEVELOPMENT.MD             # Local development guide
 │   ├── BROKER.MD                  # AI-Broker reference (policy engine, decisions)
 │   ├── OPERATIONS.MD              # Deployment and operations workflow
@@ -257,7 +257,7 @@ DRA2.0-POC-Demo-app/
 │       └── ci-cd.yml                # test → build → deploy(dev) → verify(dev) → review → promote(prod)
 ├── .pre-commit-config.yaml          # Wires tests/pre-commit/ into git's pre-commit hook
 ├── docker-compose.yml              # 3-container orchestration config
-├── README.md                       # Project overview and quick start
+├── README.MD                       # Project overview and quick start
 ├── LICENSE                         # Proprietary license terms
 ├── .env.example                    # Environment variables template
 ├── .gitignore                      # Git ignore rules
