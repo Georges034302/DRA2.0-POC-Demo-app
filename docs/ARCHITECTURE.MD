@@ -8,10 +8,10 @@ The POC demonstrates a release governance system where a Broker (policy engine) 
 1. **Testing** application functionality and security (DB, TASKS, SECURITY suites)
 2. **Building** container images and publishing them to ACR by immutable digest
 3. **Deploying** to a dev-stage Azure Container Apps environment
-4. **Collecting evidence** from the test, build, deploy, and post-deploy stages
+4. **Collecting evidence** from test, build, deployment, security, environment, availability, and health reports
 5. **Evaluating policies** against that evidence (AI-Broker)
 6. **Making deterministic decisions** (PASS, FAIL, or ERROR)
-7. **Promoting** the same approved digest to production on PASS
+7. **Promoting** the same approved digest to production on PASS at 99.99% confidence
 
 ## System Architecture
 
@@ -33,28 +33,40 @@ graph TB
         DeployDev["Deploy (dev)"]
         VerifyDev["Post-Deploy (dev)"]
         Broker["AI-Broker<br/>Review"]
+        Evidence["Seven Evidence<br/>Reports"]
+        Scores["Domain Scores<br/>0.00–100.00"]
+        Confidence["Confidence<br/>Arithmetic Mean"]
         Promote["Promote (prod)"]
+        Reject["FAIL / ERROR<br/>Production Unchanged"]
     end
     
     Browser -->|HTTP/80| FE
     FE -->|Proxy /api<br/>http:5000| API
     API -->|HTTP :5001<br/>Internal token| DB
     
-    Test --> Build --> DeployDev --> VerifyDev --> Broker
-    Broker -->|PASS| Promote
+    Test --> Build --> DeployDev --> VerifyDev --> Evidence
+    Evidence --> Broker
+    Broker --> Scores
+    Scores --> Confidence
+    Confidence -->|PASS >=99.99%| Promote
+    Confidence -->|FAIL / ERROR| Reject
     DeployDev -.->|deploys| App
     Promote -.->|promotes same digest| App
     
-    style Browser fill:#4A90E2,stroke:#000,stroke-width:2px,color:#fff
-    style FE fill:#7B68EE,stroke:#000,stroke-width:2px,color:#fff
-    style API fill:#50C878,stroke:#000,stroke-width:2px,color:#fff
-    style DB fill:#FF9800,stroke:#000,stroke-width:2px,color:#fff
-    style Test fill:#E74C3C,stroke:#000,stroke-width:2px,color:#fff
-    style Build fill:#E74C3C,stroke:#000,stroke-width:2px,color:#fff
-    style DeployDev fill:#16A085,stroke:#000,stroke-width:2px,color:#fff
-    style VerifyDev fill:#16A085,stroke:#000,stroke-width:2px,color:#fff
-    style Broker fill:#9B59B6,stroke:#000,stroke-width:2px,color:#fff
-    style Promote fill:#27AE60,stroke:#000,stroke-width:2px,color:#fff
+    style Browser fill:#4A90E2,stroke:#000,stroke-width:2px,color:#fff,font-size:18px
+    style FE fill:#7B68EE,stroke:#000,stroke-width:2px,color:#fff,font-size:18px
+    style API fill:#50C878,stroke:#000,stroke-width:2px,color:#fff,font-size:18px
+    style DB fill:#FF9800,stroke:#000,stroke-width:2px,color:#fff,font-size:18px
+    style Test fill:#E74C3C,stroke:#000,stroke-width:2px,color:#fff,font-size:18px
+    style Build fill:#E74C3C,stroke:#000,stroke-width:2px,color:#fff,font-size:18px
+    style DeployDev fill:#16A085,stroke:#000,stroke-width:2px,color:#fff,font-size:18px
+    style VerifyDev fill:#16A085,stroke:#000,stroke-width:2px,color:#fff,font-size:18px
+    style Broker fill:#9B59B6,stroke:#000,stroke-width:2px,color:#fff,font-size:18px
+    style Evidence fill:#9B59B6,stroke:#000,stroke-width:2px,color:#fff,font-size:18px
+    style Scores fill:#34495E,stroke:#000,stroke-width:2px,color:#fff,font-size:18px
+    style Confidence fill:#34495E,stroke:#000,stroke-width:2px,color:#fff,font-size:18px
+    style Promote fill:#27AE60,stroke:#000,stroke-width:2px,color:#fff,font-size:18px
+    style Reject fill:#E74C3C,stroke:#000,stroke-width:2px,color:#fff,font-size:18px
 ```
 
 **Three-Container Application (deployed twice: dev stage, then promoted to prod stage):**
@@ -73,80 +85,31 @@ graph LR
     A["🧪 Test<br/>DB/TASKS/SECURITY"] --> B["🔨 Build & Publish"]
     B --> C["🚀 Deploy (dev)"]
     C --> D["🩺 Post-Deploy (dev)"]
-    D -->|4 reports| E["🔍 AI-Broker Review"]
-    E -->|decision| F{"Exit Code"}
-    F -->|0: PASS| G["✅ Promote to Prod"]
-    F -->|10/30: FAIL/ERROR| H["❌ Reject"]
+    D -->|7 reports| E["🔍 AI-Broker Review"]
+    E -->|confidence| F{"PASS >=99.99%"}
+    F -->|YES| G["✅ Promote to Prod"]
+    F -->|NO| H["❌ Reject"]
     
-    style A fill:#E74C3C,stroke:#000,stroke-width:2px,color:#fff
-    style B fill:#E74C3C,stroke:#000,stroke-width:2px,color:#fff
-    style C fill:#16A085,stroke:#000,stroke-width:2px,color:#fff
-    style D fill:#16A085,stroke:#000,stroke-width:2px,color:#fff
-    style E fill:#9B59B6,stroke:#000,stroke-width:2px,color:#fff
-    style F fill:#34495E,stroke:#000,stroke-width:2px,color:#fff
-    style G fill:#27AE60,stroke:#000,stroke-width:2px,color:#fff
-    style H fill:#E67E22,stroke:#000,stroke-width:2px,color:#fff
+    style A fill:#E74C3C,stroke:#000,stroke-width:2px,color:#fff,font-size:18px
+    style B fill:#E74C3C,stroke:#000,stroke-width:2px,color:#fff,font-size:18px
+    style C fill:#16A085,stroke:#000,stroke-width:2px,color:#fff,font-size:18px
+    style D fill:#16A085,stroke:#000,stroke-width:2px,color:#fff,font-size:18px
+    style E fill:#9B59B6,stroke:#000,stroke-width:2px,color:#fff,font-size:18px
+    style F fill:#34495E,stroke:#000,stroke-width:2px,color:#fff,font-size:18px
+    style G fill:#27AE60,stroke:#000,stroke-width:2px,color:#fff,font-size:18px
+    style H fill:#E67E22,stroke:#000,stroke-width:2px,color:#fff,font-size:18px
 ```
 
-## Exit Codes & Policy Outcomes
-
-The Broker returns deterministic exit codes that drive the promotion decision:
-
-| Exit Code | Outcome | Action | Notes |
-|-----------|---------|--------|-------|
-| 0 | PASS | Promote same digest to prod | All policies satisfied |
-| 10 | FAIL | Reject; prod untouched | Policy violation; no approval gate |
-| 30 | ERROR | Reject; prod untouched | Validation failure or provider error |
+Promotion outcomes are defined in [Broker Specification](./BROKER.MD): PASS promotes the reviewed digest at 99.99% confidence; FAIL and ERROR leave production unchanged.
 
 ## Evidence Collection
 
-Evidence is four Markdown reports produced by the pipeline and written to `temp/reports/` (uploaded as GitHub Actions artifacts, then handed to the Broker as its evidence bundle):
-
-| Report | Script | Contents |
-|--------|--------|----------|
-| `temp/reports/test_report.md` | [scripts/post-test.sh](../scripts/post-test.sh) | Status + pass/fail/error/skip counts per suite: DB, TASKS, SECURITY |
-| `temp/reports/build_report.md` | [scripts/build.sh](../scripts/build.sh) | Per-service image digest after build & ACR push |
-| `temp/reports/deployment_report.md` | [scripts/deploy.sh](../scripts/deploy.sh) `STAGE=dev` | Per-service app name, image digest, FQDN for the dev deployment |
-| `temp/reports/results.md` | [scripts/post-deploy.sh](../scripts/post-deploy.sh) `STAGE=dev` | Per-service revision/provisioning status, log line counts, frontend `/health` result |
-
-**Format**: Plain Markdown, UTF-8, capped at 120 KiB per report before being sent to the Broker (see [AI-Broker Reference](./BROKER.MD#input-validation))
-
-## Policy Decision Flow
-
-```mermaid
-graph TD
-    A["Evidence Collected<br/>(4 reports)"] -->|JSON payload| B["Broker: Validate Input"]
-    B -->|valid| C["Broker: Evaluate Policy"]
-    B -->|invalid| D["❌ EXIT 30: ERROR"]
-    C -->|all pass| E["✅ EXIT 0: PASS"]
-    C -->|critical findings| F["❌ EXIT 10: FAIL"]
-    C -->|medium or high findings| F
-    E -->|promote| J["Promote same digest<br/>dev → prod"]
-    
-    style A fill:#9B59B6,stroke:#000,stroke-width:2px,color:#fff
-    style B fill:#E74C3C,stroke:#000,stroke-width:2px,color:#fff
-    style C fill:#E74C3C,stroke:#000,stroke-width:2px,color:#fff
-    style D fill:#E67E22,stroke:#000,stroke-width:2px,color:#fff
-    style E fill:#27AE60,stroke:#000,stroke-width:2px,color:#fff
-    style F fill:#E67E22,stroke:#000,stroke-width:2px,color:#fff
-    style J fill:#27AE60,stroke:#000,stroke-width:2px,color:#fff
-```
+Evidence is collected in GitHub Actions temporary runner storage and supplied to the Broker as seven required Markdown reports: test, build, deployment, security, environment, availability, and health. Report names, fields, and score contracts are defined in [Broker Specification](./BROKER.MD).
 
 ## Immutable Deployment Principle
 
-Once code is reviewed and approved, deployment uses the exact Docker image digest (SHA256 hash) that was reviewed—**never rebuilt**. This ensures:
+Deployment uses the exact SHA256 image digest approved by the Broker and deployed to dev—never rebuilt. The same digest and Broker decision remain linked to the seven evidence reports.
 
-- **What was reviewed is what runs** — no drift between dev and prod
-- **Reproducible deployments** — same digest always produces same behavior
-- **Audit trail** — every promotion linked to the exact test/build/deploy/health reports and Broker decision
-- **Policy enforcement** — Broker controls which digests get promoted to prod
-
-Example flow:
-1. Build produces image digest `sha256:abc123def456...`
-2. Digest is deployed to the dev stage; reports collected (digest included in `build_report.md`/`deployment_report.md`)
-3. Broker evaluates policy against all 4 reports
-4. If Broker returns PASS, `scripts/deploy.sh STAGE=prod` redeploys exact `sha256:abc123def456...` to prod
-5. No rebuild, no recompilation—exact image that was reviewed runs in production
 
 ## System Components
 
@@ -249,8 +212,8 @@ DRA2.0-POC-Demo-app/
 │   ├── post-test.sh                # Runs DB/TASKS/SECURITY suites, writes test_report.md
 │   ├── build.sh                    # Builds + pushes images, writes images.json + build_report.md
 │   ├── deploy.sh                   # Deploys digest to dev or prod stage, writes deployment_report.md
-│   ├── post-deploy.sh              # Collects stage health evidence, writes results.md
-│   ├── review.sh                   # Sends all 4 reports to the Broker, emits the decision
+│   ├── post-deploy.sh              # Collects stage health evidence, writes health_report.md
+│   ├── review.sh                   # Sends all 7 reports to the Broker, emits the decision
 │   └── cleanup.sh                  # Deletes the Azure resource group (guarded by confirmation)
 ├── .github/
 │   └── workflows/
@@ -276,7 +239,7 @@ DRA2.0-POC-Demo-app/
 ## Integration Points
 
 - **GitHub Actions**: Orchestrates test → build → deploy(dev) → verify(dev) → review → promote(prod)
-- **Broker container**: Stateless, pulled by digest from GHCR; reads 4 reports, returns exit code
+- **Broker container**: Stateless, pulled by digest from GHCR; reads 7 reports, calculates confidence, returns exit code
 - **Docker Registry (ACR)**: Stores images; both dev and prod deploys reference the exact same digest
 - **Azure Container Apps**: Dev/prod app pairs per service, sharing one environment/ACR/RG
 
