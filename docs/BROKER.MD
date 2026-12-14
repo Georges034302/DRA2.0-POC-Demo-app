@@ -2,13 +2,9 @@
 
 ## Overview
 
-**AI-Broker** is an external, independently maintained policy engine that analyzes application evidence and returns deterministic release governance decisions.
+**AI-Broker** is the external, independently maintained governance engine that reviews release evidence and controls production promotion.
 
-- **Maintained Separately:** Not included in this repository
-- **Evidence Analysis:** Reviews code, build, and deployment data using Gemini or Groq
-- **Policy Enforcement:** Maps findings to outcomes: PASS, FAIL, or ERROR
-- **Non-Constructive:** Makes recommendations; does not deploy, rollback, or modify code
-- **Model Findings:** Results are model-generated; not verified vulnerabilities
+It analyzes evidence using Gemini or Groq, applies organization policy and applicable controls, and returns PASS, FAIL, or ERROR. It does not deploy, roll back, or modify the application. Findings are model-generated recommendations, not verified vulnerabilities.
 
 ## Broker Structure
 
@@ -40,37 +36,22 @@ Evidence -> Applicable controls -> Organization policy -> Broker outcome
 
 Standards define applicable controls. Controls set the requirements against which evidence is evaluated. Organization policy determines how control findings affect the final PASS, FAIL, or ERROR outcome.
 
-## Review Modes
+## Review Mode
 
-The Broker supports two modes; **This pipeline only ever uses `pre_deploy`** (see [Workflow Integration](#workflow-integration) below).
+This pipeline uses `pre_deploy` only. Review occurs after the dev-stage deployment and health check, before the production promotion decision.
 
-### Pre-Deployment Review
+The Broker evaluates these evidence reports:
 
-Analyzes code changes and build evidence **before deployment**.
+- `test_report.md`
+- `build_report.md`
+- `deployment_report.md`
+- `results.md`
 
-| Aspect | Details |
-|--------|---------|
-| **Trigger** | After the dev-stage deployment and health check complete |
-| **Evidence** | `test_report.md`, `build_report.md`, `deployment_report.md`, `results.md` (see [DEVELOPMENT.MD](./DEVELOPMENT.MD#evidence-collection)) |
-| **Policy** | CRITICAL/HIGH/MEDIUM → FAIL; LOW/INFO → PASS |
-| **Gate** | PASS allows promotion; FAIL or ERROR blocks promotion |
-| **Duration** | Completes before the promote-to-prod decision |
-
-### Post-Deployment Review
-
-Analyzes deployed state and runtime evidence **after deployment succeeds**; a Broker capability this pipeline does not currently invoke (see note above).
-
-| Aspect | Details |
-|--------|---------|
-| **Trigger** | N/A for this pipeline — documented for completeness |
-| **Evidence** | Runtime/health evidence, same shape as `results.md` |
-| **Policy** | CRITICAL/HIGH/MEDIUM → FAIL; LOW/INFO → PASS (stricter) |
-| **Gate** | Verification passes or fails (no rollback) |
-| **Purpose** | Confirm deployed state matches reviewed expectations |
+The optional post-deployment review mode is documented for completeness but is not invoked by this pipeline.
 
 ## Exit Codes & Outcomes
 
-AI-Broker returns exit codes that represent policy decisions (not severity scores):
+AI-Broker returns exit codes that represent policy decisions:
 
 | Code | Outcome | Meaning | Action |
 |------|---------|---------|--------|
@@ -78,10 +59,7 @@ AI-Broker returns exit codes that represent policy decisions (not severity score
 | `10` | `FAIL` | Findings violate policy | Block release / Fail verification |
 | `30` | `ERROR` | Scan incomplete or invalid | Block release / Fail verification |
 
-**Notes:**
-- Exit codes apply to policy, not individual findings
-- Errors never authorize deployment
-The Broker may return no outcome that triggers human approval.
+Only PASS can authorize promotion. FAIL and ERROR both leave production unchanged.
 
 ## Policy Evaluation
 
@@ -97,34 +75,13 @@ LOW               →  PASS (exit 0)
 INFO              →  PASS (exit 0)
 ```
 
-**Outcome:** PASS only when the Broker has at least 99.99% confidence that no CRITICAL, HIGH, or MEDIUM finding exists. All other outcomes block release.
+**Confidence threshold:** PASS requires at least 99.99% confidence that no CRITICAL, HIGH, or MEDIUM finding exists. FAIL is returned at lower confidence or for a CRITICAL, HIGH, or MEDIUM finding. ERROR is returned when evidence validation or analysis cannot complete.
 
-### Post-Deployment Policy (Default)
-
-```
-Finding Severity  →  Decision
-─────────────────────────────
-CRITICAL          →  FAIL (exit 10)
-HIGH              →  FAIL (exit 10)
-MEDIUM            →  FAIL (exit 10)  ← Stricter than pre-deploy
-LOW               →  PASS (exit 0)
-INFO              →  PASS (exit 0)
-```
-
-**Outcome:** Verification passes or fails. Does not trigger rollback.
+The Broker must include the confidence value in `metrics.confidence_percent` and must not return PASS unless it is greater than or equal to 99.99.
 
 ## Input Validation
 
-Broker validates all requests before analysis:
-
-| Check | Purpose | Failure |
-|-------|---------|---------|
-| **JSON Schema** | Request structure is valid | ERROR (exit 30) |
-| **File Paths** | Evidence paths are relative (no `..` or absolute paths) | ERROR (exit 30) |
-| **Text Encoding** | Evidence is valid UTF-8 | ERROR (exit 30) |
-| **Size Limits** | Evidence items within size constraints | ERROR (exit 30) |
-
-Invalid input returns ERROR immediately without analysis.
+Broker validates the JSON request, relative evidence paths, UTF-8 encoding, and evidence size before analysis. Invalid input returns ERROR (exit 30) without analysis.
 
 ## Analysis Process
 
@@ -148,7 +105,7 @@ Invalid input returns ERROR immediately without analysis.
    └─ JSON: outcome, summary, findings, policy version, metrics
 ```
 
-**Redaction:** Pre-filter sensitive data before submission. Automatic redaction is best-effort and not guaranteed.
+Pre-filter credentials and personal or proprietary data before submission. Automatic redaction is best-effort and must not be relied upon.
 
 ## Result Format
 
@@ -172,31 +129,15 @@ Broker returns JSON with complete analysis:
   "metrics": {
     "evidence_items_analyzed": 5,
     "scan_duration_ms": 2345,
-    "model_used": "gemini-2.0-flash|groq-large"
+    "model_used": "gemini-2.0-flash|groq-large",
+    "confidence_percent": 99.99
   }
 }
 ```
 
 ## Sensitive Data Handling
 
-### Pre-Submission Redaction
-
-**MUST be pre-filtered before broker invocation:**
-- API keys, tokens, passwords
-- Database credentials
-- Private SSH keys
-- Personal information (names, emails)
-- Proprietary algorithms
-- Customer data
-
-### Best-Effort Redaction
-
-Broker attempts to redact common patterns:
-- `SECRET=*****`
-- `password=*****`
-- `api_key=*****`
-
-**Never rely on automatic redaction.** Pre-filter manually.
+API keys, passwords, database credentials, private keys, personal data, proprietary algorithms, and customer data must be removed before Broker invocation. Automatic masking, including secret and API-key patterns, is only a secondary safeguard.
 
 ## Error Handling
 
@@ -233,10 +174,7 @@ On PASS: `scripts/deploy.sh STAGE=prod` promotes the same digest
 - Replace security audits or penetration testing
 - Guarantee finding accuracy
 
-**What Findings Are:**
-- Model-generated recommendations
-- Evidence-based analysis, not verified vulnerabilities
-- Starting point for human review and decision-making
+**What Findings Are:** Model-generated, evidence-based recommendations. They are not verified vulnerabilities and do not trigger human approval in this pipeline.
 
 ---
 
