@@ -191,7 +191,7 @@ Each report produces a score from `0.00` to `100.00`:
 | Security | CRITICAL, HIGH, MEDIUM, WARNING, INFO findings | `100.00 - (2.00 x WARNING count) - (1.00 x INFO count)`; CRITICAL, HIGH, or MEDIUM sets score to `0.00` |
 | Environment | Runtime, platform, OS, containers, infrastructure checks | `(Passed required checks / Total required checks) x 100`; missing or invalid evidence produces ERROR and `0.00` |
 | Availability | Endpoint reachability, latency, error rate, resilience checks | `(Successful required probes / Total required probes) x 100`; missing or invalid evidence produces ERROR and `0.00` |
-| Health | Frontend, backend, database, dependencies, log checks | `(Healthy required components / Total required components) x 100`; missing or invalid evidence produces ERROR and `0.00` |
+| Health | Frontend, backend, database, dependencies, log checks | `(Healthy required components / Total required components) x 100`; missing or invalid evidence produces ERROR and `0.00`. Only the frontend's `/health` endpoint is externally reachable and counted toward the score (total=1); backend and database use internal-only ingress and are reported as "Not directly probed," not scored. |
 
 ## Broker Confidence Formula
 
