@@ -2,7 +2,7 @@
 set -euo pipefail
 
 : "${AZURE_RESOURCE_GROUP:?}" "${STAGE:?Set STAGE=dev or STAGE=prod}"
-: "${INTERNAL_API_TOKEN:?}" "${DEMO_USERNAME:?}" "${DEMO_PASSWORD:?}"
+: "${INTERNAL_API_TOKEN:?}" "${DEMO_USERNAME:?}" "${DEMO_PASSWORD:?}" "${SECRET_KEY:?}"
 : "${GITHUB_SHA:?}" "${BUILD_MANIFEST:?}"
 
 if [[ "$STAGE" != dev && "$STAGE" != prod ]]; then
@@ -98,7 +98,7 @@ ensure_app() {
   az containerapp registry set -g "$AZURE_RESOURCE_GROUP" -n "$name" --server "$REGISTRY" --identity system -o none
 }
 
-ensure_app "$DATABASE_APP" 5000 internal
+ensure_app "$DATABASE_APP" 5001 internal
 az containerapp secret set -g "$AZURE_RESOURCE_GROUP" -n "$DATABASE_APP" \
   --secrets "service-token=$INTERNAL_API_TOKEN" -o none
 az containerapp update -g "$AZURE_RESOURCE_GROUP" -n "$DATABASE_APP" --image "$DB_IMAGE" \
@@ -108,18 +108,18 @@ DB_FQDN="$(az containerapp show -g "$AZURE_RESOURCE_GROUP" -n "$DATABASE_APP" --
 
 ensure_app "$BACKEND_APP" 5000 internal
 az containerapp secret set -g "$AZURE_RESOURCE_GROUP" -n "$BACKEND_APP" \
-  --secrets "service-token=$INTERNAL_API_TOKEN" -o none
+  --secrets "service-token=$INTERNAL_API_TOKEN" "secret-key=$SECRET_KEY" "demo-user=$DEMO_USERNAME" "demo-password=$DEMO_PASSWORD" -o none
 az containerapp update -g "$AZURE_RESOURCE_GROUP" -n "$BACKEND_APP" --image "$BACK_IMAGE" \
-  --set-env-vars "DATABASE_URL=https://$DB_FQDN" INTERNAL_API_TOKEN=secretref:service-token -o none
+  --set-env-vars "DATABASE_SERVICE_URL=https://$DB_FQDN" INTERNAL_API_TOKEN=secretref:service-token \
+  SECRET_KEY=secretref:secret-key DEMO_USERNAME=secretref:demo-user DEMO_PASSWORD=secretref:demo-password -o none
 BACK_FQDN="$(az containerapp show -g "$AZURE_RESOURCE_GROUP" -n "$BACKEND_APP" --query properties.configuration.ingress.fqdn -o tsv)"
 [[ -n "$BACK_FQDN" ]] || exit 1
 
-ensure_app "$FRONTEND_APP" 8080 external
+ensure_app "$FRONTEND_APP" 80 external
 az containerapp secret set -g "$AZURE_RESOURCE_GROUP" -n "$FRONTEND_APP" \
-  --secrets "service-token=$INTERNAL_API_TOKEN" "demo-user=$DEMO_USERNAME" "demo-password=$DEMO_PASSWORD" -o none
+  --secrets "service-token=$INTERNAL_API_TOKEN" -o none
 az containerapp update -g "$AZURE_RESOURCE_GROUP" -n "$FRONTEND_APP" --image "$FRONT_IMAGE" \
-  --set-env-vars "BACKEND_URL=https://$BACK_FQDN" INTERNAL_API_TOKEN=secretref:service-token \
-  DEMO_USERNAME=secretref:demo-user DEMO_PASSWORD=secretref:demo-password -o none
+  --set-env-vars "BACKEND_URL=https://$BACK_FQDN" INTERNAL_API_TOKEN=secretref:service-token -o none
 FQDN="$(az containerapp show -g "$AZURE_RESOURCE_GROUP" -n "$FRONTEND_APP" --query properties.configuration.ingress.fqdn -o tsv)"
 
 deployment_passed=0

@@ -246,7 +246,7 @@ async function updateTaskStatus(taskId, newStatus) {
 function openNewTaskForm() {
   document.getElementById('taskId').value = '';
   document.getElementById('taskForm').reset();
-  document.getElementById('taskStatus').value = 'pending';
+  document.getElementById('taskStatus').value = 'todo';
   document.getElementById('taskModal').showModal();
 }
 
@@ -259,7 +259,7 @@ async function editTask(taskId) {
     document.getElementById('taskId').value = task.id;
     document.getElementById('taskTitle').value = task.title;
     document.getElementById('taskDesc').value = task.description || '';
-    document.getElementById('taskStatus').value = task.status || 'pending';
+    document.getElementById('taskStatus').value = task.status || 'todo';
     document.getElementById('taskModal').showModal();
   } catch (error) {
     console.error('Error loading task:', error);

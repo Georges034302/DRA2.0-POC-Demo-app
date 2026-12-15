@@ -51,7 +51,7 @@ graph TB
     Test --> Evidence
     Build --> Evidence
     DeployDev --> Evidence
-    DeployDev --> Security
+    Test --> Security
     DeployDev --> Environment
     DeployDev --> Availability
     VerifyDev --> Evidence
@@ -101,7 +101,7 @@ graph LR
     A["🧪 Test<br/>DB/TASKS/SECURITY"] --> B["🔨 Build & Publish"]
     B --> C["🚀 Deploy (dev)"]
     C --> D["🩺 Health Evidence"]
-    C --> I["🛡️ Security Evidence"]
+    A --> I["🛡️ Security Evidence"]
     C --> J["⚙️ Environment Evidence"]
     C --> K["📡 Availability Evidence"]
     D --> E["🔍 AI-Broker Review"]
@@ -144,7 +144,7 @@ Deployment uses the exact SHA256 image digest approved by the Broker and deploye
 - **Serves**:
   - Static assets: CSS (`style.css`), JavaScript (`app.js`)
   - Static HTML pages: login and dashboard
-- **Proxies to**: Backend Flask API (`http://127.0.0.1:5000`)
+- **Proxies to**: Backend Flask API at `BACKEND_URL` (defaults to `http://backend:5000`, the docker-compose service DNS name; Azure deployments inject the backend Container App's internal FQDN). Rendered into `nginx.conf` at container start via nginx's built-in envsubst templating.
 - **Features**:
   - Gzip compression
   - Security headers (X-Frame-Options, X-Content-Type-Options)
@@ -201,7 +201,7 @@ Deployment uses the exact SHA256 image digest approved by the Broker and deploye
 DRA2.0-POC-Demo-app/
 ├── frontend/
 │   ├── Dockerfile                 # Nginx image build
-│   ├── nginx.conf                 # Reverse proxy + static serving config
+│   ├── nginx.conf.template        # Reverse proxy + static serving config (envsubst renders ${BACKEND_URL})
 │   ├── static/                    # css/, js/ — stylesheet and client-side app logic
 │   └── templates/                 # login.html, dashboard.html — served HTML pages
 ├── backend/

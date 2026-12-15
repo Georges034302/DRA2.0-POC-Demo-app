@@ -54,9 +54,10 @@ http {
         }
 
         location /api/ {
-            # Use service DNS name for container-to-container communication
-            # Works on all platforms: Windows (Hyper-V), macOS, Linux
-            proxy_pass http://backend:5000;
+            # BACKEND_URL is substituted at container start (nginx's built-in envsubst
+            # templating, see Dockerfile). Defaults to the docker-compose service DNS name;
+            # Azure deployments inject the backend Container App's internal FQDN (scripts/deploy.sh).
+            proxy_pass ${BACKEND_URL};
             proxy_http_version 1.1;
             proxy_set_header Host $host;
             proxy_set_header X-Real-IP $remote_addr;

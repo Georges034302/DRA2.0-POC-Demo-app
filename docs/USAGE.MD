@@ -62,11 +62,14 @@ The pre-commit gate is the first security gate: it checks lint, secret exposure,
 2. Test: DB/TASKS/SECURITY suites (`scripts/post-test.sh`) → `test_report.md`
 3. Build images, push to ACR (`scripts/build.sh`) → `build_report.md`
 4. Deploy to dev stage (`scripts/deploy.sh STAGE=dev`) → `deployment_report.md`
-5. Collect health evidence on dev stage (`scripts/post-deploy.sh STAGE=dev`) → `results.md`
-6. Broker review — evaluates the reports required by the active POC policy (`scripts/review.sh`)
-7. CI/CD redeploys the same digest to the prod stage (`scripts/deploy.sh STAGE=prod`) only on Broker PASS at 99.99% confidence
+5. Collect health evidence on dev stage (`scripts/post-deploy.sh STAGE=dev`) → `health_report.md`
+6. Security evidence, runs in parallel once tests pass (`scripts/security-report.sh`) → `security_report.md`
+7. Environment evidence, runs once dev is deployed (`scripts/environment-report.sh`) → `environment_report.md`
+8. Availability evidence, runs once dev is deployed (`scripts/availability-report.sh`) → `availability_report.md`
+9. Broker review — evaluates the required seven-report evidence bundle (`scripts/review.sh`)
+10. CI/CD redeploys the same digest to the prod stage (`scripts/deploy.sh STAGE=prod`) only on Broker PASS at 99.99% confidence
 
-**Target evidence expansion:** Security, environment, availability, and normalized health reports are added to the required seven-report Broker bundle when their pipeline stages are implemented.
+All seven evidence reports (tests, build, deployment, security, environment, availability, health) are already produced by the pipeline above; see [Broker Specification](./BROKER.MD) for report formats and the scoring/confidence contract.
 
 **Outcomes:**
 - `PASS` (0): Promote dev digest to prod at 99.99% confidence
