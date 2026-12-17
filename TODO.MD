@@ -13,12 +13,12 @@ run before env-setup, and both must run before any pipeline stage.
 
 ## Steps
 
-- [ ] **1. Azure OIDC auth setup**
-  - [ ] Script: `scripts/auth-setup.sh` (reads `AZURE_RESOURCE_GROUP`, `AZURE_LOCATION` from `.env` — `cp .env.example .env` and fill them in first)
-  - [ ] Runs: `az login`, `gh auth login` (if needed), creates/reuses the `dra2-github-oidc` app registration + service principal, creates/syncs a federated credential scoped to this repo/branch, creates the resource group, grants `Contributor` on the subscription and `User Access Administrator` scoped to the resource group only
-  - [ ] Expected: Azure AD app registration and federated credential exist for this repo/branch
-  - [ ] Expected: resource group exists (untagged — `env-setup.sh` tags it next)
-  - [ ] Expected: GitHub secrets `AZURE_SUBSCRIPTION_ID`, `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_RESOURCE_GROUP` are set (`gh secret list` — names only, values aren't readable)
+- [x] **1. Azure OIDC auth setup**
+  - [x] Script: `scripts/auth-setup.sh` (reads `AZURE_RESOURCE_GROUP`, `AZURE_LOCATION` from `.env` — `cp .env.example .env` and fill them in first)
+  - [x] Runs: `az login`, `gh auth login` (if needed), creates/reuses the `dra2-github-oidc` app registration + service principal, creates/syncs a federated credential scoped to this repo/branch, creates the resource group, grants `Contributor` on the subscription and `User Access Administrator` scoped to the resource group only
+  - [x] Expected: Azure AD app registration and federated credential exist for this repo/branch
+  - [x] Expected: resource group exists (untagged — `env-setup.sh` tags it next)
+  - [x] Expected: GitHub secrets `AZURE_SUBSCRIPTION_ID`, `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_RESOURCE_GROUP` are set (`gh secret list` — names only, values aren't readable)
 
 - [ ] **2. Azure infra provisioning**
   - [ ] Script: `scripts/env-setup.sh` (requires `AZURE_RESOURCE_GROUP`, `AZURE_LOCATION` env vars)
