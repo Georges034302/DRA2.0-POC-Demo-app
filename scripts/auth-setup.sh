@@ -9,18 +9,52 @@ set -euo pipefail
 # Prevents Git Bash on Windows from rewriting --scope "/subscriptions/..." into a local file path.
 export MSYS_NO_PATHCONV=1
 
-ENV_FILE="$(git rev-parse --show-toplevel)/.env"
+REPO_ROOT="$(git rev-parse --show-toplevel)"
+ENV_FILE="$REPO_ROOT/.env"
+ENV_EXAMPLE="$REPO_ROOT/.env.example"
+
+# Bootstrap .env from the template on first run, same as the documented local setup flow.
 if [[ ! -f "$ENV_FILE" ]]; then
-  echo "No .env found at $ENV_FILE. Run 'cp .env.example .env' and fill in AZURE_RESOURCE_GROUP/AZURE_LOCATION first." >&2
-  exit 1
+  cp "$ENV_EXAMPLE" "$ENV_FILE"
+  echo "Created $ENV_FILE from .env.example."
 fi
 
-# Load AZURE_RESOURCE_GROUP/AZURE_LOCATION (and anything else you've set) from .env.
-# Parsed line-by-line rather than `source`d, so stray shell syntax in .env can't execute.
-while IFS='=' read -r key value; do
-  [[ "$key" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || continue
-  export "$key=$value"
-done < <(grep -v '^[[:space:]]*#' "$ENV_FILE" | grep '=')
+# Loads every KEY=VALUE line from .env into the environment. Parsed line-by-line
+# rather than `source`d, so stray shell syntax in .env can't execute.
+load_env() {
+  while IFS='=' read -r key value; do
+    [[ "$key" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || continue
+    export "$key=$value"
+  done < <(grep -v '^[[:space:]]*#' "$ENV_FILE" | grep '=')
+}
+
+# Upserts KEY=VALUE into .env, replacing an existing line for KEY or appending it.
+env_set() {
+  if grep -qE "^$1=" "$ENV_FILE"; then
+    sed -i "s#^$1=.*#$1=$2#" "$ENV_FILE"
+  else
+    printf '%s=%s\n' "$1" "$2" >> "$ENV_FILE"
+  fi
+}
+
+load_env
+
+# Default project values, used only if .env leaves these blank; persisted so every
+# later run (and env-setup.sh) reuses the same resource group/location.
+DEFAULT_RESOURCE_GROUP="dra2-rg"
+DEFAULT_LOCATION="australiaeast"
+
+if [[ -z "${AZURE_RESOURCE_GROUP:-}" ]]; then
+  AZURE_RESOURCE_GROUP="$DEFAULT_RESOURCE_GROUP"
+  env_set AZURE_RESOURCE_GROUP "$AZURE_RESOURCE_GROUP"
+fi
+if [[ -z "${AZURE_LOCATION:-}" ]]; then
+  AZURE_LOCATION="$DEFAULT_LOCATION"
+  env_set AZURE_LOCATION "$AZURE_LOCATION"
+fi
+
+# Re-load .env so the rest of the script sees exactly what was just saved.
+load_env
 
 # Required so the resource group can be created here and User Access Administrator
 # scoped to it (narrower than subscription-wide) instead of the whole subscription.
@@ -162,11 +196,12 @@ fi
 
 # Publish the identifiers CI needs to authenticate via OIDC (azure/login action), plus
 # the resource group name env-setup.sh and later CI jobs expect, as GitHub Actions
-# variables (non-sensitive, referenced as vars.* in ci-cd.yml — not secrets).
-gh variable set AZURE_SUBSCRIPTION_ID --body "$SUBSCRIPTION_ID"
-gh variable set AZURE_TENANT_ID --body "$TENANT_ID"
-gh variable set AZURE_CLIENT_ID --body "$CLIENT_ID"
-gh variable set AZURE_RESOURCE_GROUP --body "$AZURE_RESOURCE_GROUP"
-echo 'Pushed AZURE_SUBSCRIPTION_ID, AZURE_TENANT_ID, AZURE_CLIENT_ID, and AZURE_RESOURCE_GROUP to GitHub Actions variables (not secrets — these are referenced as vars.* in ci-cd.yml, consistent with their non-sensitive nature).'
+# secrets (referenced as secrets.* in ci-cd.yml, per user preference to keep them out
+# of the publicly-readable Variables list even though they aren't credentials on their own).
+gh secret set AZURE_SUBSCRIPTION_ID --body "$SUBSCRIPTION_ID"
+gh secret set AZURE_TENANT_ID --body "$TENANT_ID"
+gh secret set AZURE_CLIENT_ID --body "$CLIENT_ID"
+gh secret set AZURE_RESOURCE_GROUP --body "$AZURE_RESOURCE_GROUP"
+echo 'Pushed AZURE_SUBSCRIPTION_ID, AZURE_TENANT_ID, AZURE_CLIENT_ID, and AZURE_RESOURCE_GROUP to GitHub Actions secrets.'
 
 echo '=== Auth Setup Complete ==='

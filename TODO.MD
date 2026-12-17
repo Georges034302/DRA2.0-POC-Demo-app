@@ -18,13 +18,13 @@ run before env-setup, and both must run before any pipeline stage.
   - [ ] Runs: `az login`, `gh auth login` (if needed), creates/reuses the `dra2-github-oidc` app registration + service principal, creates/syncs a federated credential scoped to this repo/branch, creates the resource group, grants `Contributor` on the subscription and `User Access Administrator` scoped to the resource group only
   - [ ] Expected: Azure AD app registration and federated credential exist for this repo/branch
   - [ ] Expected: resource group exists (untagged — `env-setup.sh` tags it next)
-  - [ ] Expected: GitHub variables `AZURE_SUBSCRIPTION_ID`, `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_RESOURCE_GROUP` are set (`gh variable list`)
+  - [ ] Expected: GitHub secrets `AZURE_SUBSCRIPTION_ID`, `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_RESOURCE_GROUP` are set (`gh secret list` — names only, values aren't readable)
 
 - [ ] **2. Azure infra provisioning**
   - [ ] Script: `scripts/env-setup.sh` (requires `AZURE_RESOURCE_GROUP`, `AZURE_LOCATION` env vars)
   - [ ] Runs: registers `Microsoft.App`/`Microsoft.OperationalInsights` providers, creates the resource group, Log Analytics workspace, Container Apps environment, and ACR (Basic SKU)
   - [ ] Expected: resource group exists and is tagged with `registryName`, `envName`, `logWorkspaceName`, `frontendAppBase`, `backendAppBase`, `databaseAppBase`, `location` (`az group show --query tags`)
-  - [ ] Expected: GitHub variable `AZURE_RESOURCE_GROUP` is set (already pushed by `auth-setup.sh` in Step 1)
+  - [ ] Expected: GitHub secret `AZURE_RESOURCE_GROUP` is set (already pushed by `auth-setup.sh` in Step 1)
 
 - [ ] **3. Test evidence**
   - [ ] Script: `scripts/post-test.sh`
